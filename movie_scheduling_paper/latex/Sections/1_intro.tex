@@ -1,0 +1,39 @@
+\section{Introduction}
+\label{sec:intro}
+
+Film production is a multi-million dollar industry where shooting schedules directly impact budgets.
+The \emph{Movie Scene Scheduling Problem} (MSSP) determines the order and day assignments of scenes to minimize total production cost---comprising actor wages, hierarchical location transfer costs, deadline penalties, criticality-weighted resource utilization, and actor holding fees---subject to a rich set of real-world constraints: actor availability calendars, a three-tier geographic location hierarchy (city--town--location), crew travel logistics that restrict town changes across consecutive days, daily shooting capacity, precedence relations, time windows, labor regulations limiting consecutive working days, specialized equipment sharing, mandatory scene co-scheduling groups, minimum scene separation requirements, location concurrency capacities, and lead-actor rest period requirements.
+
+The MSSP is NP-hard, reducing to a variant of the resource-constrained project scheduling problem (RCPSP)~\citep{brucker1999}.
+Exact methods based on integer linear programming (ILP) can find provably optimal solutions for small instances (10--15 scenes) but become intractable as problem size grows~\citep{liu2019, tekin2023}.
+Metaheuristic approaches---including tabu search~\citep{liu2019}, particle swarm optimization~\citep{long2020, tekin2023}, and ant colony optimization~\citep{long2020}---offer scalable alternatives but operate on flat scene permutations, ignoring the structural coupling between scenes that share actors or locations.
+Moreover, existing formulations employ simplified constraint models that omit critical production logistics such as hierarchical location structures, town continuity requirements, and actor labor regulations.
+
+We observe that real film schedules exhibit \emph{shooting blocks}: groups of scenes that are tightly coupled through shared actors and co-located sets, and are typically filmed consecutively in practice.
+This observation motivates a decomposition approach that exploits this structure.
+
+\subsection{Contributions}
+
+We propose \textbf{BDM-AOS} (Bi-level Decomposition Matheuristic with Adaptive Operator Selection), a three-stage multilevel matheuristic making six contributions:
+
+\begin{enumerate}
+    \item \textbf{Comprehensive 19-family hierarchical MILP formulation:} Building on our prior single-objective work~\citep{vjlaxmi2024}, we present a bi-objective MSSP formulation with \textbf{19 constraint families} (C1--C19) over a three-tier geographic hierarchy (city--town--location), incorporating equipment sharing (C14), actor booking/holding fees (C15), mandatory co-scheduling (C16), minimum scene separation (C17), location concurrency (C18), and lead-actor rest windows (C19). We further establish exact continuous-implied integrality reductions for actor working-day and location-usage indicators, cutting MILP integer variables by $\approx 70\%$ without approximation.
+
+    \item \textbf{Temporal-Aware Scene Interaction Graph (T-SIG) and Multilevel Coarsening:} We extend the Scene Interaction Graph with temporal time-window overlap and hard co-scheduling cliques, applying Louvain community detection~\citep{blondel2008} to warm-start evolution in a compressed $K!$-dimensional block space before uncoarsening to scene-level refinement---eliminating the coarse-granularity bottleneck on small and medium instances.
+
+    \item \textbf{$\lambda$-Weighted Cost-Aware Multi-Objective Decoder:} Rather than relying on a single earliest-day greedy heuristic that collapses makespan, we design a parameterized cost-aware decoder using $O(\log T)$ binary-indexed neighbor lookups that evaluates marginal actor wages, holding-fee recovery, transfer costs, and makespan compression across diverse trade-off weights $\lambda$, producing rich, non-degenerate Pareto fronts while enforcing C1--C19.
+
+    \item \textbf{Compact Q-Learning Adaptive Operator Selection (AOS):} A 27-state reinforcement learning controller dynamically selects among 12 crossover--mutation combinations, pairing standard operators with Location-Aware Crossover (LAX) and Actor-Continuity Mutation (ACM) using Pareto hypervolume improvement rewards.
+
+    \item \textbf{Memetic Direct Schedule-Level VNS and Exact HiGHS MILP LNS with Displacement Repair:} We hybridize NSGA-II (using Deb's constrained dominance archiving) with two complementary intensification engines: an $O(1)$-incremental Direct Schedule-Level Variable Neighborhood Search with exact neighbor-day transfer deltas (actor-day consolidation and boundary makespan peeling) during evolution, followed by a Stage~3 Exact HiGHS MILP Fix-and-Optimize LNS equipped with two-phase \emph{Isolation-Guided Displacement Repair} that maintains 100.0\% hard-constraint feasibility through S100 (and 76.7--93.3\% on S150 vs.\ 16.7--46.7\% for all baselines) while recovering \$14.4k--\$22.2k per run on S100--S150.
+
+    \item \textbf{Rigorous 3{,}336-run multi-instance, dual-mode real-world, extended-budget, and sensitivity validation:} Across 7 synthetic scales (S10--S150, 35 verified-feasible stochastic instances $\times$ 6 seeds = 30 paired runs/scale, 1{,}260 main runs), a 180-run $2{\times}$ extended-budget check (S100 at 10\,s, S150 at 15\,s), 20 exact HiGHS FullMILP runs, 8 published real-world films (\texttt{MobStory} and \texttt{film103--119}, 10 seeds/film in \emph{both} 100\% unlifted pure mode and full 19-constraint lifted mode, 976 runs)~\citep{cheng1993, garcia2011}, a 7-variant ablation (540 additional runs), and a 360-run hyperparameter sensitivity study under strict equal wall-clock time budgets against six competing architectures, we validate superiority using pooled-reference HV, IGD, evaluation-count efficiency, Friedman tests, Holm-corrected Wilcoxon tests, and Vargha--Delaney $\hat{A}_{12}$ effect sizes~\citep{garcia2009, demsar2006, holm1979}.
+\end{enumerate}
+
+The remainder of this paper is organized as follows.
+Section~\ref{sec:related} reviews related work.
+Section~\ref{sec:methodology} presents the problem formulation and the BDM-AOS algorithm.
+Section~\ref{sec:experiments} describes the experimental setup and results.
+Section~\ref{sec:discussion} discusses findings and implications.
+Section~\ref{sec:limitations} addresses limitations.
+Section~\ref{sec:conclusion} concludes with future research directions.

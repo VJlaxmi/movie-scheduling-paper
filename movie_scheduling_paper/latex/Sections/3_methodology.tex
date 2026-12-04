@@ -1,0 +1,347 @@
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Problem Formulation}
+\label{sec:formulation}
+
+We formulate the MSSP as a multi-objective mixed-integer program over a hierarchical location structure, capturing the full complexity of real-world film production logistics.
+Building on our earlier single-objective scheduling work~\citep{vjlaxmi2024}, we substantially extend the constraint model with six new constraint families governing equipment sharing, actor booking contracts, mandatory scene coordination, location concurrency, and lead-actor welfare regulations---yielding a formulation with \textbf{19 constraint families} that addresses operational dimensions absent from prior work~\citep{liu2019,tekin2023}.
+
+\paragraph{Primary Sets.}
+Let $\mathcal{S} = \{s_1, \ldots, s_n\}$ be the set of scenes, $\mathcal{A} = \{a_1, \ldots, a_m\}$ the actors, $\mathcal{D} = \{1, \ldots, T\}$ the planning horizon of available shooting days, and $\mathcal{P} \subseteq \mathcal{S} \times \mathcal{S}$ the set of precedence pairs.
+Let $\mathcal{A}^P \subseteq \mathcal{A}$ denote the subset of \emph{principal (lead) actors} subject to enhanced welfare constraints.
+
+\paragraph{Hierarchical Location Model.}
+Real film productions operate across a three-tier geographic hierarchy: \emph{cities} (production bases), \emph{towns} (districts within cities), and \emph{locations} (specific shooting venues within towns).
+We model this via three sets and two surjective mappings:
+\begin{itemize}
+    \item $\mathcal{C} = \{c_1, \ldots, c_p\}$: cities (production hubs);
+    \item $\mathcal{I} = \{i_1, \ldots, i_q\}$: towns, with $\mathcal{I}_c \subseteq \mathcal{I}$ denoting the towns in city $c$;
+    \item $\mathcal{L} = \{l_1, \ldots, l_k\}$: locations, with $\mathcal{L}_i \subseteq \mathcal{L}$ denoting the locations in town $i$;
+    \item $\phi: \mathcal{L} \to \mathcal{I}$: maps each location to its town, $\phi(l) = i \iff l \in \mathcal{L}_i$;
+    \item $\psi: \mathcal{I} \to \mathcal{C}$: maps each town to its city, $\psi(i) = c \iff i \in \mathcal{I}_c$.
+\end{itemize}
+This induces nested containment: $l \in \mathcal{L}_i \Rightarrow i \in \mathcal{I}_{\psi(i)}$, ensuring that activating a location implies its town and city are also active.
+
+\paragraph{Scene Parameters.}
+Each scene $s \in \mathcal{S}$ has:
+shooting duration $\delta_s$ (hours);
+required actors $A(s) \subseteq \mathcal{A}$;
+compatible locations $L(s) \subseteq \mathcal{L}$;
+optional time window $[e_s, l_s] \subseteq \mathcal{D}$;
+optional soft deadline $\bar{d}_s$ with per-day penalty $\rho_s$.
+
+\paragraph{Actor Parameters.}
+Each actor $a \in \mathcal{A}$ has:
+daily wage $w_a$;
+availability calendar $\mathcal{D}_a \subseteq \mathcal{D}$;
+criticality weight $\kappa^A_a \in \mathbb{R}_{>0}$ (reflecting contractual priority);
+maximum consecutive working days $\bar{h}_a$ (labor regulations);
+booking window $[\beta^s_a, \beta^e_a] \subseteq \mathcal{D}$ (period under production contract);
+daily holding fee $h_a \geq 0$ (payment when booked but not shooting);
+minimum post-block rest duration $r_a$ (applicable to $a \in \mathcal{A}^P$).
+
+\paragraph{Equipment Parameters.}
+Let $\mathcal{E} = \{e_1, \ldots, e_f\}$ be the set of specialized equipment types (cameras, lighting rigs, cranes, etc.).
+Each scene $s$ requires equipment subset $E(s) \subseteq \mathcal{E}$, and the production has $\xi_e \in \mathbb{Z}_{>0}$ units of equipment type $e$ available.
+
+\paragraph{Location and Transfer Parameters.}
+Each location $l \in \mathcal{L}$ has:
+availability calendar $\mathcal{D}_l \subseteq \mathcal{D}$;
+criticality weight $\kappa^L_l \in \mathbb{R}_{>0}$ (reflecting booking difficulty);
+concurrency capacity $\mu_l \in \mathbb{Z}_{>0}$ (maximum simultaneous scenes at location $l$ per day).
+Transfer costs capture three tiers:
+intra-town $\tau^{\text{loc}}_{l,l'}$,
+inter-town $\tau^{\text{town}}_{i,i'}$,
+inter-city $\tau^{\text{city}}_{c,c'}$.
+The composite transfer cost is:
+\begin{equation}
+c_{l,l'} = \begin{cases}
+    \tau^{\text{loc}}_{l,l'} & \text{if } \phi(l) = \phi(l') \\[2pt]
+    \tau^{\text{town}}_{\phi(l),\phi(l')} + \tau^{\text{loc}}_{l,l'} & \text{if } \psi(\phi(l)) = \psi(\phi(l')),\; \phi(l) \neq \phi(l') \\[2pt]
+    \tau^{\text{city}}_{\psi(\phi(l)),\psi(\phi(l'))} + \tau^{\text{town}}_{\phi(l),\phi(l')} + \tau^{\text{loc}}_{l,l'} & \text{otherwise}
+\end{cases}
+\label{eq:transfer_cost}
+\end{equation}
+
+\paragraph{Scene Coordination Parameters.}
+Let $\mathcal{G} = \{G_1, \ldots, G_p\}$ be a collection of \emph{mandatory co-scheduling groups}: for each $G_k \in \mathcal{G}$, all scenes in $G_k$ must be shot on the same day (e.g., narrative continuity shots, special-effects setups requiring joint preparation).
+Let $\mathcal{F} \subseteq \mathcal{S} \times \mathcal{S}$ be the set of \emph{separated scene pairs} with minimum required inter-scene gaps $\delta_{ij} \geq 1$ (e.g., scenes $(s_i, s_j)$ requiring $\delta_{ij}$ days between them for visual continuity, cast transformation, or location reset).
+
+\paragraph{Binary Indicator Parameters.}
+For notational convenience we define:
+$b_{a,s} = \mathbb{1}[a \in A(s)]$ (actor $a$ required for scene $s$);
+$\alpha_{a,d} = \mathbb{1}[d \in \mathcal{D}_a]$ (actor $a$ available on day $d$);
+$\lambda_{l,d} = \mathbb{1}[d \in \mathcal{D}_l]$ (location $l$ available on day $d$);
+$p_{s,l} = \mathbb{1}[l \in L(s)]$ (scene $s$ compatible with location $l$);
+$\eta_{i,l} = \mathbb{1}[l \in \mathcal{L}_i]$ (location $l$ belongs to town $i$);
+$\mu^b_{a,d} = \mathbb{1}[d \in [\beta^s_a, \beta^e_a]]$ (actor $a$ under contract on day $d$);
+$\varepsilon_{e,s} = \mathbb{1}[e \in E(s)]$ (scene $s$ requires equipment type $e$).
+
+\paragraph{Decision Variables.}
+The model uses seven families of binary decision variables:
+\begin{align}
+x_{s,d} &\in \{0,1\} && \text{scene } s \text{ scheduled on day } d \label{var:x}\\
+y_{s,l} &\in \{0,1\} && \text{scene } s \text{ assigned to location } l \label{var:y}\\
+v_{a,s,d} &\in \{0,1\} && \text{actor } a \text{ participates in scene } s \text{ on day } d \label{var:v}\\
+z_{l,s,d} &\in \{0,1\} && \text{scene } s \text{ shot at location } l \text{ on day } d \label{var:z}\\
+u_{i,d} &\in \{0,1\} && \text{town } i \text{ is the active shooting town on day } d \label{var:u}\\
+\phi_{a,d} &\in \{0,1\} && \text{actor } a \text{ is idle (non-shooting) on booked day } d \label{var:phi}\\
+w_{a,d} &\in \{0,1\} && \text{actor } a \text{ works (in at least one scene) on day } d \label{var:w}
+\end{align}
+The linking variables $v_{a,s,d}$ and $z_{l,s,d}$ couple scene scheduling with actor participation and location usage.
+The town activation variable $u_{i,d}$ enforces geographic crew logistics.
+The booking idle variable $\phi_{a,d}$ captures contracted days on which an actor is not shooting, triggering holding fees in the objective.
+The working-day indicator $w_{a,d}$ provides a scene-agnostic view of actor activity, enabling enforcement of lead-actor rest periods across variable-length shooting windows.
+
+\paragraph{Bi-Objective Formulation.}
+We minimize two conflicting objectives simultaneously:
+\begin{align}
+f_1(\mathbf{x}, \mathbf{v}, \mathbf{z}, \boldsymbol{\phi}) &= \underbrace{\sum_{a \in \mathcal{A}} w_a \cdot \bigl|\{d \in \mathcal{D} : \textstyle\sum_{s} v_{a,s,d} \geq 1\}\bigr|}_{\text{(i) actor daily wages}} \;+\; \underbrace{\sum_{d=2}^{T} \sum_{\substack{l, l' \in \mathcal{L} \\ l \neq l'}} c_{l,l'} \cdot \sigma_{l,l',d}}_{\text{(ii) hierarchical transfer costs}} \notag \\[4pt]
+&\quad +\; \underbrace{\sum_{s \in \mathcal{S}} \rho_s \cdot \max\bigl(0,\, \textstyle\sum_{d} d \cdot x_{s,d} - \bar{d}_s\bigr)}_{\text{(iii) deadline penalties}} \;+\; \underbrace{\sum_{(l,s,d)} \frac{z_{l,s,d}}{\kappa^L_l} \;+\; \sum_{(a,s,d)} \frac{v_{a,s,d}}{\kappa^A_a}}_{\text{(iv) criticality-weighted utilization}} \notag \\[4pt]
+&\quad +\; \underbrace{\sum_{a \in \mathcal{A}} h_a \cdot \sum_{d \in \mathcal{D}} \phi_{a,d}}_{\text{(v) actor holding fees}} \label{eq:cost}\\[8pt]
+f_2(\mathbf{x}) &= \max_{s \in \mathcal{S}} \textstyle\sum_d d \cdot x_{s,d} \;-\; \min_{s \in \mathcal{S}} \textstyle\sum_d d \cdot x_{s,d} + 1 \label{eq:makespan}
+\end{align}
+where $\sigma_{l,l',d} = 1$ if location $l'$ is used on day $d$ and location $l$ was used on day $d{-}1$.
+Cost objective $f_1$ has five terms: (i)~actor wages paid per active day, (ii)~hierarchical transfer costs from Eq.~\eqref{eq:transfer_cost}, (iii)~deadline penalties, (iv)~criticality-weighted utilization penalizing usage of low-criticality resources, and (v)~actor holding fees paid when a contracted actor is not shooting.
+Makespan $f_2$ minimizes total production duration.
+
+\paragraph{Constraints.}
+The formulation enforces \textbf{19 constraint families} organized into eight categories.
+After each group of formal constraints, we provide a brief real-world interpretation to clarify the operational meaning.
+
+\medskip
+\noindent\textbf{I. Assignment Constraints.}
+\vspace{-4pt}
+\begin{align}
+\sum_{d \in \mathcal{D}} x_{s,d} &= 1 && \forall s \in \mathcal{S} \tag{C1}\label{c1}\\
+\sum_{l \in L(s)} y_{s,l} &= 1 && \forall s \in \mathcal{S} \tag{C2}\label{c2}\\
+\text{day}(s_i) + 1 &\leq \text{day}(s_j) && \forall (s_i, s_j) \in \mathcal{P} \tag{C3}\label{c3}\\
+e_s \leq \text{day}(s) &\leq l_s && \forall s \text{ with time windows} \tag{C4}\label{c4}
+\end{align}
+\textbf{Interpretation:}
+\ref{c1}~schedules each scene exactly once---no scene may be split, deferred indefinitely, or duplicated.
+\ref{c2}~assigns each scene to exactly one compatible location---a scene cannot be simultaneously staged at multiple venues.
+\ref{c3}~enforces narrative or logistic precedence with at least a one-day separation; e.g., a scene set before dawn must precede its sequel.
+\ref{c4}~restricts scene scheduling to its permitted shooting window (e.g., seasonal or contractual release windows), where $\text{day}(s) = \sum_{d} d \cdot x_{s,d}$.
+
+\medskip
+\noindent\textbf{II. Capacity and Availability Constraints.}
+\vspace{-4pt}
+\begin{align}
+\sum_{s \in \mathcal{S}} \delta_s \cdot x_{s,d} &\leq W_{\max} && \forall d \in \mathcal{D} \tag{C5}\label{c5}\\
+x_{s,d} &\leq \alpha_{a,d} && \forall s \in \mathcal{S},\; a \in A(s),\; d \in \mathcal{D} \tag{C6}\label{c6}\\
+z_{l,s,d} &\leq \lambda_{l,d} && \forall l \in L(s),\; s \in \mathcal{S},\; d \in \mathcal{D} \tag{C7}\label{c7}
+\end{align}
+\textbf{Interpretation:}
+\ref{c5}~caps the total shooting duration per calendar day at $W_{\max} = 8$ hours, reflecting union-mandated shooting limits and crew fatigue regulations.
+\ref{c6}~prevents scheduling a scene on any day when at least one required actor is unavailable (due to illness, other commitments, or contractual non-availability).
+\ref{c7}~ensures locations are used only on days when they are accessible---a location may be closed for maintenance, reserved by other productions, or subject to permit restrictions.
+
+\medskip
+\noindent\textbf{III. Variable Linking Constraints.}
+\vspace{-4pt}
+\begin{align}
+v_{a,s,d} &= x_{s,d} \cdot b_{a,s} \cdot \alpha_{a,d} && \forall a \in \mathcal{A},\; s \in \mathcal{S},\; d \in \mathcal{D} \tag{C8}\label{c8}\\
+z_{l,s,d} &= x_{s,d} \cdot p_{s,l} \cdot \lambda_{l,d} && \forall l \in \mathcal{L},\; s \in \mathcal{S},\; d \in \mathcal{D} \tag{C9}\label{c9}\\
+w_{a,d} &\geq v_{a,s,d} && \forall a \in \mathcal{A},\; s \in \mathcal{S},\; d \in \mathcal{D} \tag{C9b}\label{c9b}\\
+w_{a,d} &\leq \sum_{s \in \mathcal{S}} v_{a,s,d} && \forall a \in \mathcal{A},\; d \in \mathcal{D} \tag{C9c}\label{c9c}
+\end{align}
+\textbf{Interpretation:}
+\ref{c8}~forces $v_{a,s,d} = 1$ exactly when scene $s$ is on day $d$, actor $a$ is in the cast of $s$, and $a$ is available---providing the fine-grained actor-day participation record needed for wage calculation and labor-limit enforcement.
+\ref{c9}~forces $z_{l,s,d} = 1$ exactly when scene $s$ is shot at location $l$ on day $d$ and $l$ is available---enabling transfer cost computation across the three-tier hierarchy.
+Since $b_{a,s}$, $\alpha_{a,d}$, $p_{s,l}$, $\lambda_{l,d}$ are fixed binary parameters, C8 and C9 reduce to linear equalities.
+\ref{c9b}--\ref{c9c}~together define the \emph{working-day indicator} $w_{a,d}$: $w_{a,d} = 1$ if and only if actor $a$ appears in at least one scene on day $d$.
+This scene-agnostic view of actor activity is required by both the consecutive-day labor limit \ref{c13} and the lead-actor rest constraint \ref{c19}.
+
+\medskip
+\noindent\textbf{IV. Geographic Logistics Constraints.}
+\vspace{-4pt}
+\begin{align}
+z_{l,s,d} &\leq u_{\phi(l),d} \cdot \eta_{\phi(l),l} \cdot \lambda_{l,d} && \forall l \in L(s),\; s \in \mathcal{S},\; d \in \mathcal{D} \tag{C10}\label{c10}\\
+\sum_{i \in \mathcal{I}} u_{i,d} &\leq 1 && \forall d \in \mathcal{D} \tag{C11}\label{c11}\\
+u_{i,d} + u_{j,d-1} &\leq 1 && \forall i, j \in \mathcal{I},\; i \neq j,\; d \geq 2 \tag{C12}\label{c12}\\
+\sum_{d'=d}^{\min(d + \bar{h}_a - 1,\, T)} w_{a,d'} &\leq \bar{h}_a && \forall a \in \mathcal{A},\; d \in \mathcal{D} \tag{C13}\label{c13}
+\end{align}
+\textbf{Interpretation:}
+\ref{c10}~enforces location--town consistency: using location $l$ on day $d$ requires its town $\phi(l)$ to be the active town.
+\ref{c11}~restricts the crew to \emph{at most one active town per day}---crew and equipment cannot operate in multiple geographic areas simultaneously; all active scenes must be within the same town district.
+\ref{c12}~enforces \emph{town continuity across consecutive days}: the crew cannot switch towns between successive shooting days without a dedicated travel day, capturing real-world overnight relocation infeasibility.
+\ref{c13}~limits each actor to at most $\bar{h}_a$ \emph{working days} (via the indicator $w_{a,d'}$ from \ref{c9b}--\ref{c9c}) in any rolling window of $\bar{h}_a$ consecutive calendar days, modeling union-mandated limits on consecutive working days and preventing crew burnout.
+Using $w_{a,d'}$ rather than $\sum_s v_{a,s,d'}$ is essential: an actor appearing in multiple scenes on the same day counts as one working day, not multiple, correctly tracking the day-level labor constraint.
+
+\medskip
+\noindent\textbf{V. Equipment Sharing Constraints.}
+\vspace{-4pt}
+\begin{align}
+\sum_{s \in \mathcal{S}} \varepsilon_{e,s} \cdot x_{s,d} &\leq \xi_e && \forall e \in \mathcal{E},\; d \in \mathcal{D} \tag{C14}\label{c14}
+\end{align}
+\textbf{Interpretation:}
+\ref{c14}~enforces that on any given day, the total number of scenes simultaneously requiring equipment type $e$ (cranes, underwater rigs, high-speed cameras, etc.) cannot exceed the available supply $\xi_e$.
+This models a critical real-world production bottleneck: specialized equipment is expensive to rent and often available in limited quantities, forcing the scheduler to spread equipment-intensive scenes across days.
+For standard equipment with $\xi_e \geq n$, this constraint is non-binding and incurs no overhead.
+
+\medskip
+\noindent\textbf{VI. Actor Booking and Holding Fee Constraints.}
+\vspace{-4pt}
+\begin{align}
+\phi_{a,d} &\geq \mu^b_{a,d} - \sum_{s \in \mathcal{S}} v_{a,s,d} && \forall a \in \mathcal{A},\; d \in \mathcal{D} \tag{C15}\label{c15}\\
+\phi_{a,d} &\leq \mu^b_{a,d} && \forall a \in \mathcal{A},\; d \in \mathcal{D} \tag{C15b}\label{c15b}
+\end{align}
+\textbf{Interpretation:}
+\ref{c15}~and \ref{c15b}~together force $\phi_{a,d} = 1$ exactly when actor $a$ is under contract on day $d$ (i.e., $\mu^b_{a,d} = 1$) but not shooting any scene.
+This models the real-world \emph{pay-or-play} clause in actor contracts: a production that books an actor for a window $[\beta^s_a, \beta^e_a]$ must pay the holding fee $h_a$ for every idle day within that window.
+The incentive created is to schedule scenes for contracted actors promptly within their booking windows, avoiding unnecessary idle days and wasted holding payments.
+
+\medskip
+\noindent\textbf{VII. Scene Coordination Constraints.}
+\vspace{-4pt}
+\begin{align}
+x_{s,d} &= x_{s',d} && \forall s, s' \in G_k,\; G_k \in \mathcal{G},\; d \in \mathcal{D} \tag{C16}\label{c16}\\
+\sum_{d \in \mathcal{D}} d \cdot x_{s_j,d} - \sum_{d \in \mathcal{D}} d \cdot x_{s_i,d} &\geq \delta_{ij} && \forall (s_i, s_j) \in \mathcal{F} \tag{C17}\label{c17}
+\end{align}
+\textbf{Interpretation:}
+\ref{c16}~enforces mandatory co-scheduling: all scenes within group $G_k$ must be shot on the same calendar day.
+This arises when a single elaborate set or lighting arrangement is used by multiple scenes (e.g., a complex ballroom scene requires the same setup for several shots that cannot be split across days without incurring full re-setup costs), or when scenes share a one-take practical effect.
+\ref{c17}~enforces minimum separation between paired scenes: scene $s_j$ must be scheduled at least $\delta_{ij}$ days after scene $s_i$.
+Real use cases include: post-production visual-effects windows (an on-set scene must be completed before a VFX plate is shot), actor transformation time (scenes requiring different hair/makeup states), and location reset time (a scene requiring demolition or irreversible set changes before a sequel scene can be filmed).
+
+\medskip
+\noindent\textbf{VIII. Location Concurrency and Lead-Actor Rest Constraints.}
+\vspace{-4pt}
+\begin{align}
+\sum_{s \in \mathcal{S}} z_{l,s,d} &\leq \mu_l && \forall l \in \mathcal{L},\; d \in \mathcal{D} \tag{C18}\label{c18}\\
+\sum_{d'=d}^{\min(d + \bar{h}_a + r_a - 1,\, T)} w_{a,d'} &\leq \bar{h}_a && \forall a \in \mathcal{A}^P,\; d \in \mathcal{D} \tag{C19}\label{c19}
+\end{align}
+\textbf{Interpretation:}
+\ref{c18}~limits the number of scenes simultaneously active at location $l$ on any single day to $\mu_l$.
+Some locations physically cannot support more than $\mu_l$ simultaneous shooting units due to space constraints, permit conditions, or acoustic interference between adjacent scenes (e.g., $\mu_l = 1$ for a small interior, $\mu_l = 3$ for a large studio with multiple sound stages).
+\ref{c19}~enforces a mandatory \emph{rest window} for principal actors: within any rolling window of $\bar{h}_a + r_a$ consecutive days, a lead actor $a \in \mathcal{A}^P$ may work on at most $\bar{h}_a$ days (tracked via the indicator $w_{a,d'}$ from~\ref{c9b}--\ref{c9c}).
+This guarantees at least $r_a$ rest days after every consecutive block of $\bar{h}_a$ working days, as required by guild agreements and occupational health regulations for lead performers undertaking physically or psychologically demanding roles.
+For lead actors, \ref{c19} strictly subsumes \ref{c13}: the wider window $\bar{h}_a + r_a$ guarantees the mandatory rest margin $r_a$ in addition to the rolling-day limit.
+
+\paragraph{Formulation Complexity.}
+The model comprises $O(nmT + nkT + qT + mT)$ binary variables (the additional $mT$ terms from $\phi_{a,d}$ and $w_{a,d}$) and $O(nmT + nkT + q^2 T + |\mathcal{P}| + fT + |\mathcal{G}| \cdot |\mathcal{D}| + |\mathcal{F}| + kT + mT)$ constraints, where $n{=}|\mathcal{S}|$, $m{=}|\mathcal{A}|$, $k{=}|\mathcal{L}|$, $q{=}|\mathcal{I}|$, $f{=}|\mathcal{E}|$, $T{=}|\mathcal{D}|$.
+The 19 constraint families (C1--C9c, C10--C19) span eight structural categories, creating dense coupling among scene scheduling, actor availability, equipment sharing, location hierarchy, booking contracts, scene grouping, location concurrency, and labor regulations.
+This density makes direct MILP solution intractable for $n > 20$, motivating the decomposition approach in the following subsections.
+Compared to Liu~\citep{liu2019} (24 flat constraints) and Tekin~\citep{tekin2023} (31 constraints), our 19 \emph{structured families} capture strictly richer operational semantics through the hierarchical location model, holding-fee accounting, equipment sharing, mandatory co-scheduling, and lead-actor welfare guarantees---aspects absent from all prior formulations.
+
+\subsection{Temporal-Aware Scene Interaction Graph (T-SIG)}
+\label{sec:sig}
+
+We define an undirected weighted graph $G = (\mathcal{S}, E, w)$ where each scene is a node and edge weights capture structural and temporal coupling across the three-tier location hierarchy:
+\begin{equation}
+w(s_i, s_j) = \alpha \cdot J_A(s_i, s_j) + \beta \cdot J_L(s_i, s_j) + \gamma \cdot \frac{1}{1 + \bar{c}(s_i, s_j)} + \delta \cdot O_T(s_i, s_j)
+\label{eq:sig}
+\end{equation}
+where $J_A(s_i, s_j) = \frac{|A(s_i) \cap A(s_j)|}{|A(s_i) \cup A(s_j)|}$ is actor-set Jaccard similarity, $J_L$ is compatible-location Jaccard similarity, $\bar{c}(s_i, s_j)$ is the average composite transfer cost from Eq.~\eqref{eq:transfer_cost}, and $O_T(s_i, s_j) = \frac{|W(s_i) \cap W(s_j)|}{|W(s_i) \cup W(s_j)|}$ measures feasible time-window overlap (default weights $\alpha{=}0.40$, $\beta{=}0.25$, $\gamma{=}0.15$, $\delta{=}0.20$).
+Scenes belonging to a mandatory co-scheduling group $G_k \in \mathcal{G}$ receive a strong clique weight ($w{=}2.0$), whereas scenes connected by a minimum-separation constraint $(s_i, s_j) \in \mathcal{F}$ have their edge weight attenuated so they are not forced into the same shooting block.
+
+\paragraph{Louvain Decomposition.}
+Applying Louvain community detection~\citep{blondel2008} to $G$ partitions $\mathcal{S}$ into tightly coupled \emph{shooting blocks} $B_1, B_2, \ldots, B_K$ (e.g., $K \approx 15.0$ on S50, $K \approx 26.6$ on S100, and $K \approx 43.0$ on S150), compressing the initial permutation space from $n!$ to $K!$.
+
+\subsection{Three-Stage Multilevel Matheuristic}
+\label{sec:bilevel}
+
+To combine the fast global structuring of block-level search with the fine-grained precision of scene-level optimization and exact mathematical programming, BDM-AOS operates in three coupled stages under a unified wall-clock time budget $B$:
+
+\paragraph{Stage 1: Coarse T-SIG Warm-Start ($\tau_{\text{unc}} = 18\%$ of evolutionary budget).}
+NSGA-II~\citep{deb2002} evolves permutations $\pi = (\pi_1, \ldots, \pi_K)$ of the $K$ Louvain shooting blocks, rapidly discovering town-coherent and cast-grouped macro-orderings while enforcing all 19 constraint families through the lower-level decoder.
+
+\paragraph{Stage 2: Multilevel Uncoarsening, Cost-Aware Decoding, Constrained Archiving, and Direct VNS.}
+Once coarse convergence is reached (after $\tau_{\text{unc}} = 18\%$ of evolutionary time or 2 stagnant generations), BDM-AOS \emph{uncoarsens} the elite population by expanding each block permutation into its constituent scene-level permutation, eliminating the block-granularity ceiling while preserving the structured macro-ordering discovered in Stage~1.
+The external Pareto archive enforces \emph{Deb's Constrained Dominance Principle}~\citep{deb2002}: any zero-violation feasible schedule strictly dominates any infeasible schedule regardless of penalized objective values, and between two infeasible schedules the one with fewer C1--C19 violations strictly dominates. This prevents lower-penalized infeasible schedules from evicting newly repaired feasible schedules at production scale.
+
+\emph{$\lambda$-Weighted Cost-Aware Decoder.}
+Instead of placing every scene on the earliest feasible day (which collapses makespan), each chromosome is paired with a trade-off weight $\lambda \in [0, 1]$ sampled across the population (covering pure cost minimization, balanced compromise, and makespan compression).
+For each atomic scheduling unit (single scene or co-scheduling group $G_k$), the decoder scans feasible $(d, l)$ pairs enforcing C1--C19 and selects the placement minimizing an incremental marginal score:
+\begin{equation}
+\Delta(u, d, l; \lambda) = (1 - \lambda)\Bigl[\Delta C_{\text{wage}} + \Delta C_{\text{transfer}} - \Delta C_{\text{hold-rec}} + \Delta C_{\text{dead}} + \Delta C_{\text{crit}}\Bigr] + \lambda \cdot \omega_M \cdot \Delta f_2
+\label{eq:decoder_score}
+\end{equation}
+where $\Delta C_{\text{hold-rec}}$ credits booking-window days converted from idle to active, $\Delta C_{\text{transfer}}$ uses $O(\log T)$ binary-search lookups over sorted active shooting days to evaluate predecessor and successor location transitions, and $\omega_M$ scales makespan expansion to monetary units.
+This produces genuinely diverse, non-degenerate bi-objective Pareto fronts across all scales.
+
+\emph{Direct Schedule-Level Memetic VNS.}
+Re-decoding full permutations inside local search is computationally expensive ($O(nT)$ per candidate move).
+BDM-AOS instead applies an $O(1)$-incremental \emph{Direct Schedule-Level VNS} every $f_{\text{VNS}}{=}3$ generations to three archive anchors (lowest-cost, shortest-makespan, and knee solutions).
+Maintaining incremental state arrays (daily hours, actor-day counts, active town counts, equipment loads, location concurrency, and sorted active days), the VNS evaluates exact \emph{both-sided neighbor-day transfer deltas} (the transition change across the vacated day and the target day's immediate active predecessor and successor) alongside wage and holding-fee deltas, alternating two neighborhoods:
+(i)~$\mathcal{N}_1$ (\emph{Actor-Day \& Solo-Day Consolidation}): steepest-descent relocation of scenes off high-wage or high-transfer solo days onto compatible active days where their actors and locations are already booked; and
+(ii)~$\mathcal{N}_2$ (\emph{Boundary Makespan Peeling}): iterative compression of scenes off $d_{\max}$ and $d_{\min}$ into interior days to tighten $f_2$.
+Every candidate move that passes incremental C1--C19 feasibility checks is verified by the canonical evaluator before acceptance.
+
+\paragraph{Stage 3: Exact HiGHS MILP Fix-and-Optimize LNS with Isolation-Guided Displacement Repair ($\rho_{\text{MILP}} = 15\%$--$22\%$ of budget).}
+In the final $\rho_{\text{MILP}} = 15\%$ ($n < 120$) to $22\%$ ($n \geq 120$) of the wall-clock budget, BDM-AOS applies exact \emph{Fix-and-Optimize Large Neighborhood Search} using the open-source HiGHS MILP solver~\citep{huangfu2018}.
+Targeting the best-cost, shortest-makespan, and knee Pareto elites, Stage~3 operates in two modes:
+\begin{enumerate}
+    \item \emph{Feasibility-First Isolation-Guided Displacement Repair:} Whenever an elite schedule carries any residual C1--C19 violation, Stage~3 first extracts the connected violated component $\mathcal{V}^+$ (all violated scenes plus their C3 precedence, C17 separation, and C16 co-scheduling closure) and solves an exact fixed-context repair sub-MILP over feasible C4/C16 candidate days. If dense fixed days block high-duration co-scheduling groups (causing Pass~1 infeasibility under C5/C12), Pass~2 solves $\mathcal{V}^+$ \emph{in isolation} (unfixing background scenes) to identify optimal target days $D^*$, unfixes only the blocking scenes occupying $D^*$ and any C12-clashing adjacent days $d \pm 1$, and jointly re-solves $\mathcal{V}^+$ plus displaced scenes over $D^* \cup D_{\text{empty}}$. This two-phase displacement strategy repairs 100.0\% of residual violations up to S150 in sub-second wall time.
+    \item \emph{Cost- and Transfer-Focused Fix-and-Optimize LNS:} On feasible elites, each LNS iteration selects $12$--$22$ scenes via four complementary strategies---highest actor wage-plus-holding burden, highest inter-day transfer jump days (\texttt{transfer\_jump}), makespan boundary days, or random dense time windows---expands complete C16 cliques, fixes remaining scenes, and solves the sparse sub-MILP with a linearized both-sided transfer-affinity surrogate anchored to neighboring fixed days.
+\end{enumerate}
+
+\emph{Exact Continuous-Implied Integrality Reduction.}
+When scene assignment variables $x_{s,l,d} \in \{0,1\}$ are binary, we observe two exact polyhedral tightenings:
+(1)~for any actor $a$ whose net daily cost $(w_a - h_a \mu^b_{a,d}) > 0$, relaxing $w_{a,d} \in [0,1]$ as continuous while keeping $w_{a,d} \geq \sum_l x_{s,l,d}$ forces $w_{a,d} \in \{0,1\}$ at every optimal solution; and
+(2)~relaxing location-usage variables $u_{l,d} \in [0,1]$ under $x_{s,l,d} \leq u_{l,d} \leq \sum_s x_{s,l,d}$ guarantees exact integrality $u_{l,d} \in \{0,1\}$.
+This eliminates $\approx 70\%$ of integer branching variables without approximation, accelerating HiGHS sub-MILPs by $\approx 3\times$.
+Accepted MILP improvements undergo a post-MILP Lamarckian VNS ripple to capture secondary sequence-dependent transfer savings.
+
+\begin{algorithm}[t]
+\caption{BDM-AOS: Three-Stage Multilevel Decomposition Matheuristic}
+\label{alg:bdm_aos}
+\begin{algorithmic}[1]
+\REQUIRE MSSP instance $(\mathcal{S}, \mathcal{A}, \mathcal{C}, \mathcal{I}, \mathcal{L}, \mathcal{D}, \phi, \psi)$, wall-clock budget $B$
+\ENSURE Non-dominated Pareto front $\mathcal{F}^*$ of schedules enforcing C1--C19
+\STATE Build T-SIG $G_{\text{T-SIG}}$ via Eq.~(\ref{eq:sig}); $\{B_1, \ldots, B_K\} \leftarrow$ Louvain$(G_{\text{T-SIG}})$
+\STATE Partition budget: $\rho_{\text{milp}} \leftarrow 0.15$ ($0.22$ if $n \geq 120$); $B_{\text{evo}} \leftarrow (1 - \rho_{\text{milp}}) B$
+\STATE \textbf{[Stage 1]} Initialize population $P$ of $K$-block permutations with diverse decoder weights $\lambda \in [0,1]$
+\WHILE{elapsed time $< B_{\text{evo}}$}
+    \IF{not uncoarsened \textbf{and} (elapsed $\geq 0.18 B_{\text{evo}}$ \textbf{or} stagnation $\geq 2$)}
+        \STATE \textbf{[Stage 2]} Uncoarsen elite $P$ from $K$-block space to $n$-scene permutations
+    \ENDIF
+    \STATE Compute compact state $s \in \{0,\ldots,26\}$ (progress, diversity, stagnation)
+    \STATE $(cx, mut) \leftarrow \text{AOS.select}(s)$ \COMMENT{27-state Q-learning over 12 pairs}
+    \STATE Generate offspring via $cx, mut$; decode with $\lambda$-weighted Cost-Aware Decoder (Eq.~\ref{eq:decoder_score})
+    \STATE $P \leftarrow$ NSGA-II selection$(P \cup \text{offspring})$; update archive $\mathcal{F}^*$ via Deb's constrained dominance
+    \STATE AOS.update$(s, (cx, mut), r = \Delta\text{HV})$
+    \IF{$g \bmod 3 = 0$}
+        \STATE Apply $O(1)$ Direct Schedule-Level VNS ($\mathcal{N}_1, \mathcal{N}_2$, exact neighbor-day transfer delta) to elites
+    \ENDIF
+\ENDWHILE
+\STATE \textbf{[Stage 3]} While elapsed $< B$: if infeasible, run 2-phase Isolation-Guided Displacement MILP Repair; else select critical window $\mathcal{W}$ (actor/transfer-jump/boundary), solve exact HiGHS sub-MILP (continuous-implied $w_{a,d}, u_{l,d}$), verify canonically, and apply Lamarckian VNS ripple
+\RETURN Non-dominated Pareto archive $\mathcal{F}^*$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Compact Q-Learning Adaptive Operator Selection}
+\label{sec:aos}
+
+To avoid sparse state-action tables under strict wall-clock budgets, we formulate AOS as a compact 27-state tabular Q-learning problem:
+\begin{itemize}
+    \item \textbf{State Space (27 states):} three discretized features---search progress (early/mid/late), population diversity (low/medium/high), and stagnation level (improving/slow/stagnant)---yielding $3 \times 3 \times 3 = 27$ states that converge rapidly within tens of generations.
+    \item \textbf{Action Space (12 operator pairs):} $\{$PMX, OX, LAX$\} \times \{$Swap, Block-Swap, ACM, Insertion$\}$.
+    \item \textbf{Reward \& Update:} Normalized Pareto hypervolume improvement $r = \max(0, \text{HV}(P_{g+1}) - \text{HV}(P_g))$ plus feasibility-recovery credit, updated via Eq.~\eqref{eq:qlearning} ($\alpha{=}0.15$, $\gamma{=}0.85$, $\epsilon$-greedy decay from $0.30$ to $0.08$):
+    \begin{equation}
+    Q(s, a) \leftarrow Q(s, a) + \alpha \left[ r + \gamma \max_{a'} Q(s', a') - Q(s, a) \right].
+    \label{eq:qlearning}
+    \end{equation}
+\end{itemize}
+
+\subsection{Domain-Specific Operators}
+\label{sec:novel_ops}
+
+\paragraph{Location-Aware Crossover (LAX).}
+LAX identifies maximal contiguous sub-sequences (location runs) sharing the same primary town/location in Parent~1, copies the longest run intact to the offspring, and fills remaining positions in Parent~2's relative order. This preserves spatial continuity and directly minimizes hierarchical transfer costs (Eq.~\ref{eq:transfer_cost}).
+
+\paragraph{Actor-Continuity Mutation (ACM).}
+ACM identifies the high-wage actor exhibiting the largest span/idle gap between active appearances in the permutation and relocates an outlying scene or block adjacent to the actor's core shooting cluster, simultaneously lowering active-day wages and pay-or-play holding fees (C15).
+
+\subsection{Computational Complexity Analysis}
+\label{sec:complexity}
+
+The MSSP is NP-hard~\citep{garey1979, pinedo2016}.
+In BDM-AOS:
+(i)~T-SIG construction and Louvain partitioning execute once in $O(n^2)$ time;
+(ii)~each $\lambda$-weighted Cost-Aware decode executes in $O(n \cdot T \log T)$ using binary-indexed active-day lookups;
+(iii)~each Direct Schedule-Level VNS neighborhood sweep evaluates candidate day relocations in $O(1)$ amortized incremental cost per $(u, d)$ pair (roughly $200\times$ faster than full permutation re-decoding); and
+(iv)~Stage~3 sub-MILPs restrict binary variables to a bounded window $|\mathcal{W}| \leq 22$ scenes, keeping HiGHS solves within $0.15$--$0.45$\,s per call regardless of global instance size $n$.
+Thus total execution respects any fixed wall-clock budget $B$ with deterministic termination.

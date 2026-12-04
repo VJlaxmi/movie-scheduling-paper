@@ -1,0 +1,14 @@
+{
+  "statistic": 30.2679,
+  "p_value": 3.5e-05,
+  "significant": true,
+  "avg_ranks": {
+    "BDM_Flat": 5.25,
+    "BDM_NoAOS": 3.25,
+    "BDM_AOS": 3.12,
+    "BDM_NoSpecOps": 4.38,
+    "PSO": 1.75,
+    "GA": 3.25,
+    "BDM_NoSIG": 7.0
+  }
+}

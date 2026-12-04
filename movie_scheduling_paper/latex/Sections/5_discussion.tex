@@ -1,0 +1,38 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Why Multilevel BDM-AOS Dominates at Production Scale}
+
+Unlike pure block-level decomposition---which hits a coarse-granularity ceiling on small instances---or flat metaheuristics---which collapse into infeasibility as 19 coupled constraint families tighten---our three-stage multilevel matheuristic achieves \textbf{100.0\% hard-constraint feasibility across every scale from S10 through S100} (180/180 runs, plus 160/160 real-world runs and 360/360 sensitivity runs) and \textbf{76.7\% on tight-budget S150} (rising to \textbf{93.3\%} at $2{\times}$ budget, vs.\ 16.7--46.7\% for all baselines), while ranking \textbf{\#1 in HV, \#1 in IGD, and \#1 in Best Cost} across all 210 paired runs ($p_{\text{Holm}} \leq 1.10{\times}10^{-3}$ vs.\ Flat-NSGA-II overall and $p_{\text{Holm}} \leq 8.21{\times}10^{-9}$ across S50--S150).
+Crucially, BDM-AOS achieves this dominance using \textbf{17--32\% fewer objective evaluations} than Flat-NSGA-II (hardware-independent search efficiency) and preserves every statistically significant ranking under $2{\times}$ extended wall-clock budgets (Appendix~\ref{app:extended_budget}).
+Three architectural synergies drive this behavior:
+
+\begin{enumerate}
+    \item \textbf{True bi-objective Pareto fronts via Cost-Aware Decoding and Constrained Dominance:} Single-objective baselines (ILS-VNS, Tabu Search, GA, PSO) stretch schedules to 134.4--138.0 days on S100 and 182.2--186.3 days on S150 while collapsing to a single Pareto point ($|\mathcal{F}|{=}1.0$). Pairing NSGA-II with our $\lambda$-weighted Cost-Aware Decoder and Deb's constrained dominance archiving traces non-degenerate feasible Pareto fronts that cut 21--28 shooting days while strictly protecting zero-violation solutions. Removing the Cost-Aware Decoder collapses aggregate HV by 39.8\% ($+\$35.9$k cost, $p_{\text{Holm}}{=}1.28{\times}10^{-15}$) and crashes S150 feasibility to 20.0\%.
+
+    \item \textbf{Transfer-Aware Direct Schedule-Level VNS beats even single-objective specialists on cost:} Evaluating exact both-sided neighbor-day transfer deltas in $O(1)$ amortized time lets Direct VNS eliminate costly inter-city and inter-town jumps alongside actor-day consolidation without $O(nT)$ re-decoding overhead. Removing VNS lowers HV by 11.0\% and raises cost by \$13.9k overall and \$47.8k on S150 ($p_{\text{Holm}}{=}3.19{\times}10^{-8}$), explaining why BDM-AOS achieves \#1 cost on every scale S25--S150---significantly beating even ILS-VNS, Tabu, GA, and PSO ($p_{\text{Holm}} \leq 4.45{\times}10^{-12}$).
+
+    \item \textbf{Exact HiGHS MILP LNS with Two-Phase Isolation-Guided Displacement Repair:} At production scale (S100--S150), tightly coupled C4/C5/C12/C16 constraints cause all five competing metaheuristics to fail (dropping baselines to 16.7--40.0\% feasibility on S150 at 7.5\,s and 20.0--46.7\% even at 15.0\,s). Stage~3's two-phase displacement repair unfixes blocking scenes on isolated target days and jointly re-solves via HiGHS, elevating S150 feasibility from 60.0\% (\texttt{No\_MILP}) to 76.7\% at 7.5\,s and 93.3\% at 15.0\,s, cutting aggregate cost significantly ($p_{\text{Holm}}{=}0.038$ in ablation), and extracting \$14{,}440 (S100) and \$22{,}168 (S150) in direct Stage~3 savings---while powering BDM-AOS's decisive win on 100\% unlifted real-world film matrices ($p \leq 1.46{\times}10^{-6}$ vs.\ all five baselines).
+\end{enumerate}
+
+\subsection{Linear Exactness vs.\ Nonlinear Sequence-Dependent Reality}
+
+Our exact HiGHS FullMILP comparison on synthetic (Table~\ref{tab:milp_comparison}, Figure~\ref{fig:milp}) and dual-mode real-world benchmarks (Table~\ref{tab:real_world}) illuminates two complementary regimes.
+On 100\% unlifted real-world film matrices (where transfers are zero and FullMILP solves the exact nonlinear objective), even 18--28 scene instances exhaust a 30\,s HiGHS cap (0/8 proven optimal), yet BDM-AOS matches 30\,s exact FullMILP within \textbf{+4.4\%} overall (and \textbf{+0.5\%} on 28-scene \texttt{MobStory}) in just 1.0--1.5\,s while cutting makespan $2.55{\times}$ ($5.25$ vs.\ $13.38$ days).
+Under the full 19-constraint hierarchical model, FullMILP proves linear optimality in 0.48\,s on S10 and 5.02\,s on S15 but hits the 25\,s wall on S25--S50 (0/5 optimal) and times out on 3/8 lifted real films at 30\,s.
+BDM-AOS stays within \textbf{+0.84\% to +3.10\%} of FullMILP's exact linear objective in 0.6--2.5\,s while reducing full nonlinear total cost (including sequence-dependent hierarchical transfers) by \textbf{10.9\%--33.9\%} on S10--S50 and by \textbf{40.5\%} across the 8 lifted real-world films (\textbf{$-$42.2\%} on \texttt{MobStory}).
+Linearizing exact inter-day and intra-day transfer arcs requires quadratic $O(|\mathcal{L}|^2 T)$ variables that break MILP tractability; coupling exact linear sub-MILPs with both-sided transfer-affinity surrogates inside Stage~3 LNS and exact nonlinear Direct VNS delivers the best of both paradigms.
+
+\subsection{Adaptive Operator Dynamics and Hyperparameter Robustness}
+
+Figure~\ref{fig:aos} shows that the 27-state Q-learning AOS learns scale-responsive policies across 210 runs: \texttt{LAX} earns the largest crossover share (35.2\%), while \texttt{ACM} (S50: 1.28; S150: 1.60) and \texttt{Block-Swap} (S150: 1.85) generate the highest mutation rewards as cast and block complexity increase.
+Furthermore, our 360-run empirical sensitivity study (Appendix~\ref{app:hyperparam}, Figure~\ref{fig:realworld_sens}b--d) confirms broad robustness with 100.0\% feasibility across all 12 parameter configurations: HV increases monotonically with Stage~3 MILP budget $\rho_{\text{MILP}}$, peaks right at our default uncoarsening fraction $\tau_{\text{unc}}{=}0.18$ on S50--S100, and exhibits a flat plateau across VNS cadences $f_{\text{VNS}} \in \{1, 3, 6\}$ before collapsing sharply when VNS is disabled.
+
+\subsection{Comparison with Literature}
+
+Our findings advance three threads in the MSSP literature:
+\begin{itemize}
+    \item \textbf{Exact methods:} Consistent with \citet{bomsdorf2008}, \citet{lin2024}, and \citet{yang2025}, exact MILP scales cleanly only to $\approx 15$--25 scenes under rich daily capacity, labor-rest, and geographic logistics constraints. Our continuous-implied integrality reductions for $w_{a,d}$ and $u_{l,d}$ enable sub-second Stage~3 sub-MILPs even at 150 scenes.
+    \item \textbf{Real-world and multi-objective matheuristics:} Bridging untouched Talent Scheduling benchmarks~\citep{cheng1993, garcia2011} with modern 19-constraint hierarchical scheduling~\citep{liu2019, tekin2023, wu2026film}, BDM-AOS demonstrates that multilevel matheuristics simultaneously beat flat multi-objective evolutionary search and single-objective cost specialists across both unlifted real film matrices and full 19-constraint production schedules.
+    \item \textbf{Hardware-independent and equal-wall-clock fairness:} Benchmarking six diverse architectures across 30 paired runs/scale under standard and $2{\times}$ extended wall-clock budgets while reporting hardware-independent objective evaluation counts establishes rigorous, reproducible computational efficiency~\citep{maniezzo2010, jourdan2009}.
+\end{itemize}

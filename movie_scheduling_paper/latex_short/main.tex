@@ -1,0 +1,61 @@
+\documentclass{article}
+
+% NeurIPS 2025 style (preprint/submission mode)
+\usepackage[preprint]{neurips_2025}
+\let\neuripsAnd\And
+\let\AND\relax
+
+% Encoding
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% Math
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\let\And\neuripsAnd
+
+% Figures and tables
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+
+% Algorithms  (algorithm float + algorithmic body)
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+% Typography (reduces overfull hboxes, better line breaking)
+\usepackage{microtype}
+
+% Misc
+\usepackage{xcolor}
+\usepackage{url}
+
+% hyperref must be loaded LAST
+\usepackage{hyperref}
+
+\title{A Bi-Level Decomposition Matheuristic with Adaptive Operator Selection\\
+       for the Multi-Objective Movie Scene Scheduling Problem}
+
+\author{%
+  Vijaylaxmi Lendale \\
+  \texttt{vjlaxmilendale@gmail.com} \\
+  \And
+  Sailesh \\
+  \texttt{sailesh.cdp@gmail.com} \\
+}
+
+\begin{document}
+
+\maketitle
+
+\input{Sections/0_abstract}
+\input{Sections/1_intro}
+\input{Sections/2_methodology}
+\input{Sections/3_experiments}
+\input{Sections/4_conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{main}
+
+\end{document}

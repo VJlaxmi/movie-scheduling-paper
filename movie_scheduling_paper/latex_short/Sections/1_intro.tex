@@ -1,0 +1,18 @@
+\section{Introduction}
+\label{sec:intro}
+
+Film production scheduling determines the sequence and day assignments of scenes to minimize actor wages, location transfer costs, deadline penalties, and holding fees, subject to actor availability, a three-tier geographic hierarchy (city--town--location), crew travel logistics, equipment sharing, labor regulations, and mandatory scene coordination constraints.
+The MSSP is NP-hard~\citep{brucker1999}, and real schedules exhibit natural \emph{shooting blocks}---groups of scenes sharing actors or co-located sets---that existing methods do not exploit.
+
+\paragraph{Prior work.}
+MILP-based exact methods~\citep{liu2019,tekin2023,yang2025} solve instances up to 15--25 scenes before exceeding practical time limits; their flat location models omit geographic hierarchy, equipment sharing, co-scheduling, and lead-actor rest constraints present in real production contracts~\citep{bomsdorf2008}.
+Metaheuristics and hyper-heuristics (Tabu Search, PSO, ACO, ant hyper-heuristics)~\citep{liu2019,long2020,singh2021,tekin2023} scale better but operate on unstructured scene permutations, while recent learning-based work explores bi-objective actor scheduling~\citep{wu2026film} without geographic hierarchies or 19 operational constraint families.
+No prior work combines graph-based decomposition, a 19-family hierarchical formulation, multi-objective optimization, and adaptive operator selection for the MSSP.
+
+\paragraph{Contributions.}
+We propose \textbf{BDM-AOS}, a three-stage multilevel matheuristic making five contributions:
+(1)~a \textbf{19-family hierarchical MILP formulation} over a city--town--location hierarchy with exact continuous-implied integrality reductions cutting MILP integer variables by $\approx 70\%$;
+(2)~a \textbf{Temporal-Aware Scene Interaction Graph (T-SIG)} with Louvain warm-starting and multilevel uncoarsening;
+(3)~a \textbf{$\lambda$-weighted Cost-Aware Decoder} with Deb's constrained dominance archiving unlocking feasible Pareto fronts under C1--C19;
+(4)~a \textbf{27-state Q-learning AOS} over 12 pairs (including LAX and ACM) coupled with exact transfer-delta \textbf{Direct Schedule-Level Memetic VNS} and \textbf{Stage~3 HiGHS Displacement Repair + Fix-and-Optimize LNS}; and
+(5)~a \textbf{3{,}336-run experimental suite} spanning S10--S150 at $N{=}30$ paired runs/scale (35 verified-feasible synthetic instances), a $2{\times}$ extended-budget check with hardware-independent evaluation counts, dual-mode validation (100\% pure unlifted and 19-constraint lifted) on 8 authentic published real-world films (\texttt{MobStory} + \texttt{film103--119}, 10 seeds/film), a 7-variant ablation, and a 360-run hyperparameter sensitivity study.

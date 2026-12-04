@@ -1,0 +1,162 @@
+\appendix
+
+\section{Instance Generation Parameters}
+\label{app:instances}
+
+Table~\ref{tab:instance_params} documents the parameterization of our stochastic multi-instance generator ({\ttfamily ScaledDataGenerator}, master seed 42, variants $v \in \{0,1,2,3,4\}$ per scale).
+
+\begin{table}[h]
+\centering
+\caption{Synthetic multi-instance generator configurations (5 verified-feasible variants generated per scale across S10--S150).}
+\label{tab:instance_params}
+\small
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Scale} & $|\mathcal{S}|$ & $|\mathcal{A}|$ & $|\mathcal{C}|$ & $|\mathcal{I}|$ & $|\mathcal{L}|$ & $|\mathcal{E}|$ & $T$ \\
+\midrule
+S10  & 10  & 5   & 1  & 2  & 3  & 2  & 15  \\
+S15  & 15  & 8   & 1  & 2  & 4  & 2  & 25  \\
+S25  & 25  & 12  & 2  & 4  & 6  & 3  & 45  \\
+S50  & 50  & 20  & 3  & 6  & 10 & 5  & 90  \\
+S75  & 75  & 35  & 4  & 8  & 12 & 6  & 120 \\
+S100 & 100 & 43  & 5  & 10 & 15 & 7  & 150 \\
+S150 & 150 & 60  & 6  & 13 & 20 & 10 & 200 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Parameter distributions match established MSSP literature ranges~\citep{bomsdorf2008, liu2019, tekin2023}:
+\begin{itemize}
+    \item \textbf{Scenes:} durations $\delta_s \sim U\{1,2,3,4\}$\,h; 1--4 actors and 1--2 compatible locations per scene; $\sim 40\%$ time windows; $\sim 30\%$ soft deadlines with $\rho_s \sim U(50,500)$; $\sim 20\%$ sparse precedence DAG; daily cap $W_{\max}=8$\,h.
+    \item \textbf{Actors \& Labor (C6, C13, C15, C19):} wages $w_a \sim U(80,1000)$; $\sim 80\%$ availability; criticality $\kappa^A_a \sim U(1,10)$; max consecutive days $\bar{h}_a \sim U\{3,4,5,6\}$; $\sim 60\%$ pay-or-play booking windows with holding fee $h_a \sim U(0.2,0.6) w_a$; top 20\% principal cast with rest margin $r_a \sim U\{1,2\}$\,d.
+    \item \textbf{Location Hierarchy \& Equipment (C7, C10--C12, C14, C18):} $\sim 85\%$ location availability; criticality $\kappa^L_l \sim U(1,10)$; concurrency cap $\mu_l \sim U\{1,2,3\}$; transfers $\tau^{\text{loc}} \sim U(100,500)$, $\tau^{\text{town}} \sim U(500,2000)$, $\tau^{\text{city}} \sim U(2000,8000)$; equipment supply $\xi_e \sim U\{1,2\}$.
+    \item \textbf{Coordination (C16--C17):} $|\mathcal{G}| = \lfloor n/8 \rfloor$ co-scheduling groups of 2--3 scenes; $|\mathcal{F}| = \lfloor n/10 \rfloor$ minimum-separation pairs.
+\end{itemize}
+
+\section{Compact Q-Learning State--Action Specification}
+\label{app:qtable}
+
+To ensure rapid convergence within short wall-clock budgets, the AOS controller uses a compact $3^3 = 27$-state tabular Q-table over 3 discretized features:
+\begin{itemize}
+    \item \textbf{Budget progress:} early ($<0.33$), mid ($0.33$--$0.67$), late ($\geq 0.67$);
+    \item \textbf{Population diversity:} low ($d < 0.25$), medium ($0.25 \leq d < 0.60$), high ($d \geq 0.60$);
+    \item \textbf{Stagnation level:} improving ($0$ stagnant gens), slow ($1$--$2$), stagnant ($\geq 3$).
+\end{itemize}
+The action space consists of $3 \times 4 = 12$ operator pairs: $\{$PMX, OX, LAX$\} \times \{$Swap, Block-Swap, ACM, Insertion$\}$, updated via Eq.~(\ref{eq:qlearning}) ($\alpha{=}0.15$, $\gamma{=}0.85$, $\epsilon$ decaying from $0.30$ to $0.08$).
+
+\section{Exact Continuous-Implied Integrality Proof Sketch}
+\label{app:sensitivity}
+
+In the MILP formulation (Section~\ref{sec:formulation}) and Stage~3 Fix-and-Optimize sub-MILPs, binary scene-location-day indicators $x_{s,l,d} \in \{0,1\}$ imply exact integrality for two large auxiliary variable families when relaxed to continuous bounds $[0,1]$:
+\begin{enumerate}
+    \item \textbf{Actor working-day indicators $w_{a,d} \in [0,1]$:} For every actor-day where net marginal working cost $w_a - h_a \mu^b_{a,d} > 0$, minimizing $f_1$ drives $w_{a,d}$ to its tightest lower bound $\max_{s \in S(a)} \sum_l x_{s,l,d} \in \{0,1\}$, guaranteeing $w_{a,d} \in \{0,1\}$ at every optimal vertex. (When $w_a - h_a \mu^b_{a,d} \leq 0$, $w_{a,d}$ stays binary.)
+    \item \textbf{Location-usage indicators $u_{l,d} \in [0,1]$:} Under $x_{s,l,d} \leq u_{l,d} \leq \sum_s x_{s,l,d}$, if any scene uses location $l$ on day $d$ then $u_{l,d} \geq 1 \Rightarrow u_{l,d}=1$; otherwise $u_{l,d} \leq 0 \Rightarrow u_{l,d}=0$.
+\end{enumerate}
+Relaxing both families preserves the exact integer hull while eliminating $\approx 70\%$ of integer branching variables in HiGHS.
+
+\section{Empirical Hyperparameter Sensitivity Study (360 Runs)}
+\label{app:hyperparam}
+
+To verify robustness without over-tuning, we run a controlled one-factor-at-a-time sensitivity sweep over BDM-AOS's three structural hyperparameters across \textbf{S50} (2.5\,s) and \textbf{S100} (5.0\,s), with 5 variants $\times$ 3 seeds = 15 runs per (scale, configuration) pair (12 configurations $\times$ 2 scales $\times$ 15 runs = \textbf{360 runs}; Table~\ref{tab:sensitivity} and Figure~\ref{fig:realworld_sens}b--d).
+
+\begin{table}[h]
+\centering
+\caption{Hyperparameter sensitivity across S50 and S100 (30 paired runs/config; 360 runs total; default marked with $^\star$). Hard-constraint feasibility is \textbf{100.0\%} across every single configuration.}
+\label{tab:sensitivity}
+\scriptsize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Hyperparameter} & \textbf{Value} & \textbf{Mean HV ($\uparrow$)} & \textbf{Mean Cost (\$k)} & \textbf{S100 Cost (\$k)} & \textbf{Min Span (d)} & \textbf{Feas. (\%)} \\
+\midrule
+\multirow{4}{*}{Stage-3 MILP Budget $\rho_{\text{MILP}}$}
+ & 0.00 (off)       & 0.1015 & 446.6 & 687.7 & 81.9 & 100.0 \\
+ & 0.08             & 0.1024 & 445.6 & 686.5 & 81.9 & 100.0 \\
+ & 0.15$^\star$     & 0.1060 & 443.4 & 682.9 & 81.4 & 100.0 \\
+ & \textbf{0.25}    & \textbf{0.1072} & \textbf{440.1} & \textbf{676.0} & \textbf{81.3} & 100.0 \\
+\midrule
+\multirow{4}{*}{Stage-1 Uncoarsening $\tau_{\text{unc}}$}
+ & 0.00 (no T-SIG)  & 0.1066 & 441.5 & 679.2 & 81.3 & 100.0 \\
+ & 0.10             & 0.1062 & 442.8 & 681.9 & 81.0 & 100.0 \\
+ & \textbf{0.18$^\star$} & \textbf{0.1076} & \textbf{438.5} & \textbf{673.4} & \textbf{80.7} & 100.0 \\
+ & 0.35             & 0.1045 & 443.3 & 680.5 & 81.6 & 100.0 \\
+\midrule
+\multirow{4}{*}{Direct VNS Cadence $f_{\text{VNS}}$}
+ & Every 1 gen      & 0.1068 & \textbf{440.4} & \textbf{675.2} & 80.7 & 100.0 \\
+ & \textbf{Every 3 gens$^\star$} & \textbf{0.1071} & 441.0 & 677.1 & \textbf{80.4} & 100.0 \\
+ & Every 6 gens     & 0.1062 & 443.1 & 681.3 & 80.5 & 100.0 \\
+ & Disabled (off)   & 0.0949 & 449.4 & 692.6 & 83.7 & 100.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_realworld_sensitivity.pdf}
+\caption{External validation and hyperparameter robustness: (a)~authentic 8-film real-world benchmark HV (lifted C1--C19 mode, 10 seeds/film = 480 runs); and (b--d)~360-run hyperparameter sensitivity curves over $\rho_{\text{MILP}}$, $\tau_{\text{unc}}$, and $f_{\text{VNS}}$ on S50 and S100 (100.0\% feasibility across all 12 configurations).}
+\label{fig:realworld_sens}
+\end{figure}
+
+Every configuration maintains 100.0\% feasibility across all 360 runs.
+HV increases monotonically with $\rho_{\text{MILP}}$ ($0.1015 \to 0.1072$, cutting S100 cost by \$11.6k from 0.00 to 0.25), peaks sharply at our default $\tau_{\text{unc}}{=}0.18$ across all three metrics (HV, cost, and makespan), and shows a broad stable plateau across $f_{\text{VNS}} \in \{1, 3, 6\}$ before collapsing ($-$11.4\% HV, $+\$8.4$k cost, $+$3.3\,d makespan) when VNS is turned off.
+
+\section{$2{\times}$ Extended Wall-Clock Budget \& Hardware-Independent Verification (180 Runs)}
+\label{app:extended_budget}
+
+To confirm that BDM-AOS's superiority is neither a short-budget artifact nor sensitive to CPU speed, we run a $2{\times}$ extended wall-clock budget verification on production scales \textbf{S100 (10.0\,s)} and \textbf{S150 (15.0\,s)} across all 5 variants $\times$ 3 seeds = 15 paired runs/scale (180 runs total; Table~\ref{tab:ext_budget}).
+
+\begin{table}[h]
+\centering
+\caption{$2{\times}$ extended wall-clock budget check on S100 (10.0\,s) and S150 (15.0\,s) (15 paired runs/scale; 180 runs total; Friedman HV $\chi^2{=}102.11, p{=}1.90{\times}10^{-20}$; IGD $\chi^2{=}81.63, p{=}3.82{\times}10^{-16}$; Cost $\chi^2{=}52.11, p{=}5.12{\times}10^{-10}$).}
+\label{tab:ext_budget}
+\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{llcccccc}
+\toprule
+\textbf{Scale (Budget)} & \textbf{Algorithm} & \textbf{Best Cost (\$k)} & \textbf{HV ($\uparrow$)} & \textbf{IGD ($\downarrow$)} & \textbf{Feas. (\%)} & \textbf{Time (s)} & \textbf{Evals} \\
+\midrule
+\multirow{6}{*}{S100 (10.0\,s)}
+ & \textbf{BDM-AOS (Ours)} & \textbf{667.6} & \textbf{0.1014} & \textbf{0.312} & \textbf{100.0} & 9.94  & \textbf{330} \\
+ & Flat-NSGA-II            & 690.9          & 0.0896          & 0.548          & 86.7           & 10.02 & 429 \\
+ & ILS-VNS                 & 686.0          & 0.0495          & 1.385          & 60.0           & 10.04 & 391 \\
+ & Tabu Search             & 691.1          & 0.0520          & 1.298          & 66.7           & 10.01 & 361 \\
+ & Standalone GA           & 689.7          & 0.0527          & 1.275          & 80.0           & 10.02 & 380 \\
+ & Standalone PSO          & 689.6          & 0.0513          & 1.351          & 73.3           & 10.01 & 400 \\
+\midrule
+\multirow{6}{*}{S150 (15.0\,s)}
+ & \textbf{BDM-AOS (Ours)} & \textbf{1087.3} & \textbf{0.0797} & \textbf{0.584} & \textbf{93.3} & 14.46 & \textbf{182} \\
+ & Flat-NSGA-II            & 1135.7          & 0.0733          & 0.892          & 46.7          & 15.05 & 251 \\
+ & ILS-VNS                 & 1123.1          & 0.0497          & 1.622          & 26.7          & 15.09 & 255 \\
+ & Tabu Search             & 1121.3          & 0.0512          & 1.549          & 20.0          & 15.03 & 259 \\
+ & Standalone GA           & 1127.1          & 0.0485          & 1.682          & 33.3          & 15.03 & 267 \\
+ & Standalone PSO          & 1133.9          & 0.0464          & 1.714          & 33.3          & 15.03 & 267 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Even when every competitor receives double the wall-clock time and 23--47\% more objective evaluations, \emph{every single ranking and significance result holds}: BDM-AOS beats Flat-NSGA-II on HV ($p_{\text{Holm}}{=}9.90{\times}10^{-5}$, $\hat{A}_{12}{=}0.684$, 24/30 wins), IGD ($p_{\text{Holm}}{=}4.18{\times}10^{-4}$, $\hat{A}_{12}{=}0.716$), and Cost ($p_{\text{Holm}}{=}1.04{\times}10^{-7}$, 27/30 wins), cuts cost by \$23.2k (S100) and \$48.5k (S150), and lifts S150 feasibility to \textbf{93.3\%} while baselines remain stalled at 20.0--46.7\%.
+
+\section{Extended Artifacts, Hardware, and Software Environment}
+\label{app:runtime}
+
+All 3{,}336 raw run records ({\ttfamily main\_runs.csv}, {\ttfamily ablation\_runs.csv}, {\ttfamily milp\_exact\_runs.csv}, {\ttfamily pareto\_fronts.json}, {\ttfamily aos\_operator\_stats.json}, {\ttfamily summary\_stats.json}, {\ttfamily real\_world\_runs.csv}, {\ttfamily real\_world\_milp.csv}, {\ttfamily real\_world\_summary.json}, {\ttfamily real\_world\_pure\_runs.csv}, {\ttfamily real\_world\_pure\_milp.csv}, {\ttfamily real\_world\_pure\_summary.json}, {\ttfamily extended\_budget\_runs.csv}, {\ttfamily extended\_budget\_summary.json}, {\ttfamily sensitivity\_runs.csv}, and {\ttfamily sensitivity\_summary.json}) are archived in {\ttfamily experiments/results\_v2/}.
+
+\begin{table}[h]
+\centering
+\caption{Hardware and software environment used for all 3{,}336 benchmark experiments.}
+\label{tab:environment}
+\small
+\begin{tabular}{ll}
+\toprule
+\textbf{Component} & \textbf{Specification / Version} \\
+\midrule
+CPU / Memory     & Intel Core i9-13900K (24 physical cores / 32 threads, 3.0\,GHz base), 64\,GB RAM \\
+Thread Isolation & 8-worker {\ttfamily ProcessPoolExecutor}, {\ttfamily OMP/OPENBLAS/MKL/NUMEXPR\_NUM\_THREADS=1} \\
+Python           & 3.14 \\
+NumPy / SciPy    & 2.3 / 1.16 ({\ttfamily scipy.optimize.milp} + HiGHS~\citep{huangfu2018}) \\
+pandas / Matplotlib & 2.3 / 3.10 \\
+NetworkX / python-louvain & 3.5 / 0.16 \\
+Total Wall-Clock & 815.3\,s (main/MILP/ablation) + 288.6\,s (dual real-world) + 305.1\,s ($2{\times}$ ext.) + 115\,s (sens.) \\
+\bottomrule
+\end{tabular}
+\end{table}

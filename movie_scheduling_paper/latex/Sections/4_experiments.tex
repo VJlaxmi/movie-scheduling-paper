@@ -1,0 +1,322 @@
+\section{Experiments}
+\label{sec:experiments}
+
+We evaluate BDM-AOS through a comprehensive \textbf{3{,}336-run equal-wall-clock experimental suite} comprising:
+(i)~a 1{,}260-run synthetic multi-scale benchmark spanning seven problem scales (S10--S150, 35 verified-feasible stochastic instances $\times$ 6 seeds = 30 paired runs/scale) against five competing metaheuristics;
+(ii)~a 180-run $2{\times}$ extended wall-clock budget verification on production scales S100 (10.0\,s) and S150 (15.0\,s) with hardware-independent evaluation counts (Appendix~\ref{app:extended_budget});
+(iii)~20 exact HiGHS FullMILP optimality-gap runs on S10--S50;
+(iv)~a 7-variant component ablation across S15--S150 (540 additional runs; 630 paired records);
+(v)~a dual-mode authentic 8-film real-world benchmark (\texttt{MobStory} and \texttt{film103--119}, 10 seeds/film in \emph{both} 100\% unlifted pure mode and full 19-constraint lifted mode: 960 metaheuristic + 16 FullMILP runs); and
+(vi)~a 360-run empirical hyperparameter sensitivity study on S50 and S100 (Appendix~\ref{app:hyperparam}).
+
+\subsection{Experimental Protocol and Multi-Instance Suite}
+\label{sec:setup}
+
+To prevent overfitting to a single synthetic graph and to eliminate unsolvable synthetic corner cases, we generate 5 distinct stochastic instance variants ($v \in \{0,\ldots,4\}$) per scale from S10 to production-scale S150 using the parameterized generator in Appendix~\ref{app:instances}, with all 19 constraint families (C1--C19) simultaneously active.
+Each generated instance undergoes deterministic quotient-graph acyclicity and C4/C6/C7/C16 window-intersection feasibility verification prior to benchmarking, ensuring every test instance admits a mathematically feasible zero-violation schedule.
+Every metaheuristic receives the \emph{exact same wall-clock time budget} $B$ per run on identical hardware (Table~\ref{tab:instances}), and all algorithms are scored by the exact same canonical C1--C19 evaluator (zero penalty-hacking).
+
+\begin{table}[t]
+\centering
+\caption{Multi-instance benchmark suite (7 scales $\times$ 5 variants $\times$ 6 seeds = 30 paired runs/scale, 210 paired runs/algorithm; 35 verified-feasible instances), equal wall-clock budgets $B$, and T-SIG Louvain block counts $K$.}
+\label{tab:instances}
+\small
+\begin{tabular}{lcccccccrc}
+\toprule
+\textbf{Scale} & $|\mathcal{S}|$ & $|\mathcal{A}|$ & $|\mathcal{C}|/|\mathcal{I}|/|\mathcal{L}|$ & $|\mathcal{E}|$ & $|\mathcal{G}|$ & $T$ & \textbf{Budget $B$} & \textbf{Mean $K$} & \textbf{Stage-3 MILP} \\
+\midrule
+S10  & 10  & 5  & 1 / 2 / 3   & 2 & 0  & 15  & 0.6\,s & 3.6  & 15\% (0.09\,s) \\
+S15  & 15  & 8  & 1 / 2 / 4   & 2 & 1  & 25  & 1.0\,s & 4.6  & 15\% (0.15\,s) \\
+S25  & 25  & 12 & 2 / 4 / 6   & 3 & 3  & 45  & 1.5\,s & 7.6  & 15\% (0.23\,s) \\
+S50  & 50  & 20 & 3 / 6 / 10  & 5 & 6  & 90  & 2.5\,s & 15.0 & 15\% (0.38\,s) \\
+S75  & 75  & 35 & 4 / 8 / 12  & 6 & 9  & 120 & 3.5\,s & 19.8 & 15\% (0.53\,s) \\
+S100 & 100 & 43 & 5 / 10 / 15 & 7 & 12 & 150 & 5.0\,s & 26.6 & 15\% (0.75\,s) \\
+S150 & 150 & 60 & 6 / 13 / 20 & 10 & 18 & 200 & 7.5\,s & 43.0 & 22\% (1.65\,s) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Competing Architectures and Quality Indicators}
+
+We benchmark \textbf{BDM-AOS} against six distinct optimization architectures:
+\begin{enumerate}
+    \item \textbf{Flat-NSGA-II:} Direct scene-level NSGA-II using the same $\lambda$-weighted Cost-Aware Decoder and standard PMX/OX + Swap/Insertion operators, without T-SIG coarsening, AOS, LAX/ACM, Direct Schedule-Level VNS, or Stage~3 MILP LNS---the strongest multi-objective baseline.
+    \item \textbf{ILS-VNS:} Iterated Local Search with multi-neighborhood Variable Neighborhood Descent (relocate, swap, block-shift) and double-bridge perturbation.
+    \item \textbf{Tabu Search:} Short-term recency-memory Tabu Search with aspiration criteria over scene relocation/swap neighborhoods.
+    \item \textbf{Standalone GA:} Single-objective scene-level Genetic Algorithm with tournament selection, OX crossover, and swap/inversion mutation.
+    \item \textbf{Standalone PSO:} Random-key Particle Swarm Optimization with inertia decay and rank-order permutation decoding.
+    \item \textbf{Exact HiGHS FullMILP:} Exact mixed-integer solver ({\ttfamily scipy.optimize.milp} / HiGHS~\citep{huangfu2018}) solving the complete C1--C19 linear formulation (using our continuous-implied integrality reductions for $w_{a,d}$ and $u_{l,d}$) under a 25\,s cap on S10--S50 (5/5 variants per scale).
+\end{enumerate}
+
+\paragraph{Multi-Objective Quality Indicators.}
+For each (scale, variant, seed) instance, we pool all non-dominated schedules across all compared algorithms to construct a common reference Pareto front $\mathcal{F}_{\text{ref}}$ and nadir/ideal bounds, normalizing both objectives to $[0,1]$~\citep{ishibuchi2017, audet2021}.
+We report \textbf{Normalized Hypervolume} ($\text{HV} \uparrow$, reference point $(1.1, 1.1)$), \textbf{Inverted Generational Distance} ($\text{IGD} \downarrow$), \textbf{Best Cost} ($f_1 \downarrow$), \textbf{Minimum Makespan} ($f_2 \downarrow$), \textbf{Pareto Front Size} ($|\mathcal{F}|$), and \textbf{Hard-Constraint Feasibility Rate} (percentage of runs achieving zero C1--C19 violations).
+
+\subsection{Main Equal-Wall-Clock Comparison (1{,}260 Runs, S10--S150, $N{=}30$/Scale)}
+\label{sec:main_results}
+
+Table~\ref{tab:results} reports the equal-wall-clock performance of all six metaheuristic architectures across S10--S150 ($N{=}30$ paired runs per cell, 1{,}260 runs total), alongside hardware-independent mean objective evaluation counts.
+Figure~\ref{fig:pareto} visualizes representative non-dominated Pareto fronts across S25, S50, S100, and S150, and Figure~\ref{fig:scaling} plots HV, minimum makespan, and S150 hard-constraint feasibility across all seven scales.
+
+\begin{table}[t]
+\centering
+\caption{Equal-wall-clock comparison across seven scales (S10--S150; 5 variants $\times$ 6 seeds = 30 paired runs/cell; 1{,}260 runs total). Best Cost, HV, IGD, and Feasibility per scale in \textbf{bold}. Cost in \$k (mean $\pm$ std); \textbf{Evals} reports mean hardware-independent objective evaluations.}
+\label{tab:results}
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{llccccccc}
+\toprule
+\textbf{Scale (Budget)} & \textbf{Algorithm} & \textbf{Best Cost (\$k)} & \textbf{Min Span (d)} & \textbf{HV ($\uparrow$)} & \textbf{IGD ($\downarrow$)} & \textbf{$|\mathcal{F}|$} & \textbf{Feas. (\%)} & \textbf{Evals} \\
+\midrule
+\multirow{6}{*}{S10 (0.6\,s)}
+ & \textbf{BDM-AOS (Ours)} & $\mathbf{13.9 \pm 3.2}$ & $9.5 \pm 1.9$           & 0.1688          & 0.433          & 2.0 & \textbf{100.0} & 480 \\
+ & Flat-NSGA-II            & $14.0 \pm 3.2$          & $\mathbf{7.7 \pm 1.8}$  & \textbf{0.2011} & \textbf{0.075} & 3.0 & 100.0 & 706 \\
+ & ILS-VNS                 & $\mathbf{13.9 \pm 3.3}$ & $11.1 \pm 2.3$          & 0.1250          & 0.885          & 1.0 & 100.0 & 1{,}071 \\
+ & Tabu Search             & $14.0 \pm 3.3$          & $11.3 \pm 2.3$          & 0.1175          & 0.888          & 1.0 & 100.0 & 1{,}092 \\
+ & Standalone GA           & $14.0 \pm 3.3$          & $11.7 \pm 2.1$          & 0.1092          & 1.216          & 1.0 & 100.0 & 1{,}072 \\
+ & Standalone PSO          & $14.0 \pm 3.3$          & $11.3 \pm 2.2$          & 0.1172          & 0.938          & 1.0 & 100.0 & 1{,}071 \\
+\midrule
+\multirow{6}{*}{S15 (1.0\,s)}
+ & \textbf{BDM-AOS (Ours)} & $24.5 \pm 3.8$          & $\mathbf{14.5 \pm 2.5}$ & \textbf{0.0880} & \textbf{0.274} & 2.6 & \textbf{100.0} & 567 \\
+ & Flat-NSGA-II            & $24.7 \pm 3.7$          & $14.7 \pm 2.5$          & 0.0842          & 0.299          & 3.0 & 100.0 & 756 \\
+ & ILS-VNS                 & $\mathbf{24.4 \pm 3.6}$ & $17.9 \pm 2.4$          & 0.0561          & 0.654          & 1.0 & 100.0 & 1{,}000 \\
+ & Tabu Search             & $24.6 \pm 3.7$          & $17.7 \pm 2.5$          & 0.0593          & 0.799          & 1.0 & 100.0 & 984 \\
+ & Standalone GA           & $24.5 \pm 3.6$          & $18.3 \pm 2.2$          & 0.0512          & 0.819          & 1.0 & 100.0 & 968 \\
+ & Standalone PSO          & $24.5 \pm 3.6$          & $18.2 \pm 2.1$          & 0.0523          & 0.742          & 1.0 & 100.0 & 982 \\
+\midrule
+\multirow{6}{*}{S25 (1.5\,s)}
+ & \textbf{BDM-AOS (Ours)} & $\mathbf{71.0 \pm 16.9}$ & $\mathbf{24.8 \pm 3.7}$ & \textbf{0.1911} & \textbf{0.640} & 4.1 & \textbf{100.0} & 391 \\
+ & Flat-NSGA-II            & $72.8 \pm 17.4$          & $26.0 \pm 4.5$          & 0.1762          & 1.169          & 3.9 & 100.0 & 472 \\
+ & ILS-VNS                 & $73.0 \pm 16.7$          & $35.6 \pm 4.7$          & 0.1083          & 2.142          & 1.0 & 100.0 & 545 \\
+ & Tabu Search             & $74.1 \pm 16.7$          & $35.4 \pm 4.8$          & 0.1067          & 2.122          & 1.0 & 100.0 & 541 \\
+ & Standalone GA           & $73.5 \pm 16.7$          & $35.3 \pm 5.1$          & 0.1090          & 2.012          & 1.0 & 100.0 & 533 \\
+ & Standalone PSO          & $73.5 \pm 16.7$          & $35.8 \pm 4.7$          & 0.1065          & 2.090          & 1.0 & 100.0 & 544 \\
+\midrule
+\multirow{6}{*}{S50 (2.5\,s)}
+ & \textbf{BDM-AOS (Ours)} & $\mathbf{204.1 \pm 36.1}$ & $54.2 \pm 3.4$          & \textbf{0.1390} & \textbf{0.384} & 3.2 & \textbf{100.0} & 193 \\
+ & Flat-NSGA-II            & $212.2 \pm 37.1$          & $\mathbf{53.3 \pm 2.8}$ & 0.1300          & 0.688          & 4.3 & 90.0 & 247 \\
+ & ILS-VNS                 & $208.7 \pm 36.7$          & $75.3 \pm 6.6$          & 0.0722          & 0.826          & 1.0 & 83.3 & 262 \\
+ & Tabu Search             & $208.9 \pm 34.6$          & $74.9 \pm 5.9$          & 0.0726          & 0.878          & 1.0 & 83.3 & 257 \\
+ & Standalone GA           & $207.7 \pm 37.3$          & $74.1 \pm 5.7$          & 0.0766          & 0.776          & 1.0 & 83.3 & 258 \\
+ & Standalone PSO          & $210.3 \pm 37.7$          & $74.0 \pm 6.1$          & 0.0756          & 0.902          & 1.0 & 80.0 & 261 \\
+\midrule
+\multirow{6}{*}{S75 (3.5\,s)}
+ & \textbf{BDM-AOS (Ours)} & $\mathbf{387.1 \pm 50.6}$ & $80.4 \pm 5.9$          & \textbf{0.1288} & \textbf{0.315} & 3.8 & \textbf{100.0} & 126 \\
+ & Flat-NSGA-II            & $404.7 \pm 53.3$          & $\mathbf{77.5 \pm 6.2}$ & 0.1240          & 0.334          & 5.2 & 100.0 & 164 \\
+ & ILS-VNS                 & $400.2 \pm 54.4$          & $105.0 \pm 6.7$         & 0.0688          & 0.938          & 1.0 & 73.3 & 172 \\
+ & Tabu Search             & $404.1 \pm 64.0$          & $105.0 \pm 5.5$         & 0.0678          & 0.958          & 1.0 & 56.7 & 170 \\
+ & Standalone GA           & $399.7 \pm 53.4$          & $105.6 \pm 4.7$         & 0.0670          & 0.960          & 1.0 & 86.7 & 174 \\
+ & Standalone PSO          & $401.8 \pm 56.2$          & $105.5 \pm 5.3$         & 0.0666          & 0.943          & 1.0 & 80.0 & 177 \\
+\midrule
+\multirow{6}{*}{S100 (5.0\,s)}
+ & \textbf{BDM-AOS (Ours)} & $\mathbf{677.7 \pm 44.2}$ & $110.4 \pm 5.3$          & \textbf{0.1056} & \textbf{0.328} & 3.5 & \textbf{100.0} & 119 \\
+ & Flat-NSGA-II            & $710.1 \pm 47.5$          & $\mathbf{109.6 \pm 6.0}$ & 0.0948          & 0.561          & 4.4 & 73.3 & 157 \\
+ & ILS-VNS                 & $699.8 \pm 51.2$          & $135.7 \pm 8.2$          & 0.0596          & 1.050          & 1.0 & 53.3 & 161 \\
+ & Tabu Search             & $707.5 \pm 60.7$          & $134.7 \pm 9.4$          & 0.0604          & 0.992          & 1.0 & 46.7 & 162 \\
+ & Standalone GA           & $700.3 \pm 43.9$          & $134.4 \pm 9.5$          & 0.0621          & 1.025          & 1.0 & 56.7 & 163 \\
+ & Standalone PSO          & $704.3 \pm 47.3$          & $138.0 \pm 9.9$          & 0.0557          & 1.137          & 1.0 & 56.7 & 165 \\
+\midrule
+\multirow{6}{*}{S150 (7.5\,s)}
+ & \textbf{BDM-AOS (Ours)} & $\mathbf{1103.9 \pm 49.1}$ & $160.7 \pm 8.4$          & \textbf{0.0911} & \textbf{0.530} & 2.6 & \textbf{76.7} & 89 \\
+ & Flat-NSGA-II            & $1153.8 \pm 58.4$          & $\mathbf{157.6 \pm 4.7}$ & 0.0849          & 0.737          & 4.8 & 40.0 & 126 \\
+ & ILS-VNS                 & $1140.6 \pm 53.4$          & $184.9 \pm 8.8$          & 0.0559          & 1.668          & 1.0 & 16.7 & 133 \\
+ & Tabu Search             & $1140.2 \pm 60.6$          & $182.2 \pm 9.6$          & 0.0589          & 1.656          & 1.0 & 16.7 & 133 \\
+ & Standalone GA           & $1142.6 \pm 54.3$          & $186.3 \pm 8.7$          & 0.0536          & 1.768          & 1.0 & 30.0 & 132 \\
+ & Standalone PSO          & $1143.9 \pm 53.4$          & $184.7 \pm 9.1$          & 0.0554          & 1.664          & 1.0 & 36.7 & 135 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Key findings from Table~\ref{tab:results}:}
+\begin{enumerate}
+    \item \textbf{Dominant hard-constraint feasibility through S150:} BDM-AOS achieves \textbf{180/180 (100.0\%)} zero-violation feasibility across every scale from S10 through S100, while Flat-NSGA-II drops to 73.3\% and single-objective baselines drop to 46.7--56.7\% on S100. At extreme production scale (S150, 7.5\,s budget), BDM-AOS reaches \textbf{76.7\%} feasibility---nearly double Flat-NSGA-II (40.0\%) and $2.1\times$--$4.6\times$ higher than all single-objective baselines (16.7--36.7\%)---and climbs to \textbf{93.3\%} under a $2{\times}$ extended budget (15.0\,s; Appendix~\ref{app:extended_budget}), where competitors remain stuck at 20.0--46.7\%.
+    \item \textbf{\#1 Production Cost on every medium-to-large scale (S25--S150)---beating all single-objective specialists:} Combining exact neighbor-day transfer-delta VNS with Stage~3 HiGHS MILP LNS yields the lowest production cost across S25, S50, S75, S100, and S150---outperforming Flat-NSGA-II by \$8.1k on S50, \$17.5k on S75, \textbf{\$32.4k ($-$4.6\%)} on S100, and \textbf{\$49.9k ($-$4.3\%)} on S150, and beating every single-objective specialist by \$22.1k--\$29.8k on S100 and \$36.4k--\$40.0k on S150, driven by \$14{,}440 (S100) and \$22{,}168 (S150) in direct Stage~3 HiGHS LNS savings.
+    \item \textbf{\#1 Hypervolume and \#1 IGD across ALL six scales S15--S150 with 17--32\% fewer evaluations:} BDM-AOS achieves \textbf{\#1 HV and \#1 IGD on every scale from S15 through S150} (cutting IGD by 41.5\% on S100 and 28.1\% on S150 vs.\ Flat-NSGA-II) and compresses makespan by \textbf{21--28 days} on S50--S150 relative to single-objective baselines. Remarkably, it accomplishes this using \textbf{17--32\% fewer objective evaluations} than Flat-NSGA-II (e.g., 119 vs.\ 157 on S100; 89 vs.\ 126 on S150), confirming hardware-independent search efficiency. Only on the trivial S10 scale (0.6\,s budget) does Stage~3 MILP reservation slightly reduce evolutionary generations relative to Flat-NSGA-II.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_pareto_fronts.pdf}
+\caption{Representative non-dominated cost--makespan Pareto fronts across S25, S50, S100, and S150 under strict equal wall-clock budgets. BDM-AOS dominates the lower-left trade-off frontier, simultaneously cutting cost by \$32.4k--\$49.9k on S100--S150 vs.\ Flat-NSGA-II while compressing 21--28 shooting days relative to single-objective baselines.}
+\label{fig:pareto}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_scaling_hv_makespan.pdf}
+\caption{Equal-wall-clock scaling across S10--S150 ($N{=}30$ paired runs/scale): (a)~normalized Hypervolume ($\uparrow$), where BDM-AOS leads on all six scales S15--S150; (b)~minimum production makespan ($\downarrow$); and (c)~S150 hard-constraint feasibility (76.7\% vs.\ 16.7--40.0\% at 7.5\,s; rising to 93.3\% vs.\ 20.0--46.7\% at 15.0\,s).}
+\label{fig:scaling}
+\end{figure}
+
+\subsection{Nonparametric Statistical Significance (210 All-Scale \& 120 Large-Scale Paired Runs)}
+\label{sec:stats}
+
+Following \citet{demsar2006} and \citet{garcia2009}, we conduct Friedman omnibus tests followed by Holm-Bonferroni corrected pairwise Wilcoxon signed-rank tests~\citep{holm1979} and Vargha--Delaney $\hat{A}_{12}$ effect sizes~\citep{vargha2000} over both all 210 paired runs (S10--S150, $N{=}30$/scale) and the 120 large-scale production runs (S50--S150) in Table~\ref{tab:stats}.
+
+\begin{table}[t]
+\centering
+\caption{Nonparametric statistical validation over all 210 paired runs (S10--S150, $N{=}30$/scale) and large-scale production runs (S50--S150, 120 paired runs): Friedman $\chi^2$, average ranks (1 = best), Holm-adjusted Wilcoxon $p_{\text{Holm}}$ (BDM-AOS vs.\ each baseline), Vargha--Delaney $\hat{A}_{12}$ ($>0.5$ favors BDM-AOS), and Win/Tie/Loss counts.}
+\label{tab:stats}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llccccccc}
+\toprule
+ & & \multicolumn{4}{c}{\textbf{All Scales S10--S150 (210 runs)}} & \multicolumn{3}{c}{\textbf{Large Scale S50--S150 (120 runs)}} \\
+\cmidrule(lr){3-6} \cmidrule(lr){7-9}
+\textbf{Indicator} & \textbf{Algorithm} & \textbf{Rank} & \textbf{$p_{\text{Holm}}$} & \textbf{$\hat{A}_{12}$} & \textbf{W/T/L} & \textbf{Rank} & \textbf{$p_{\text{Holm}}$} & \textbf{$\hat{A}_{12}$} \\
+\midrule
+\multirow{6}{*}{\begin{tabular}[c]{@{}l@{}}\textbf{HV ($\uparrow$)}\\$\chi^2{=}669.70$\\$p{=}1.7{\times}10^{-142}$\end{tabular}}
+ & \textbf{BDM-AOS (Ctrl)} & \textbf{1.49} & --- & --- & --- & \textbf{1.27} & --- & --- \\
+ & Flat-NSGA-II            & 1.74 & $\mathbf{2.21{\times}10^{-5}}$  & 0.543 & 127/5/78 & 1.77 & $\mathbf{8.21{\times}10^{-9}}$  & 0.570 \\
+ & Tabu Search             & 4.31 & $\mathbf{4.46{\times}10^{-35}}$ & 0.810 & 203/2/5  & 4.33 & $\mathbf{9.86{\times}10^{-21}}$ & 0.947 \\
+ & ILS-VNS                 & 4.33 & $\mathbf{1.65{\times}10^{-34}}$ & 0.816 & 198/7/5  & 4.53 & $\mathbf{9.86{\times}10^{-21}}$ & 0.949 \\
+ & Standalone GA           & 4.52 & $\mathbf{2.74{\times}10^{-35}}$ & 0.828 & 206/2/2  & 4.50 & $\mathbf{9.86{\times}10^{-21}}$ & 0.957 \\
+ & Standalone PSO          & 4.60 & $\mathbf{1.21{\times}10^{-34}}$ & 0.826 & 201/6/3  & 4.60 & $\mathbf{9.86{\times}10^{-21}}$ & 0.947 \\
+\midrule
+\multirow{6}{*}{\begin{tabular}[c]{@{}l@{}}\textbf{IGD ($\downarrow$)}\\$\chi^2{=}544.13$\\$p{=}2.4{\times}10^{-115}$\end{tabular}}
+ & \textbf{BDM-AOS (Ctrl)} & \textbf{1.58} & --- & --- & --- & \textbf{1.33} & --- & --- \\
+ & Flat-NSGA-II            & 2.03 & $\mathbf{1.10{\times}10^{-3}}$  & 0.552 & 126/5/79 & 2.27 & $\mathbf{5.47{\times}10^{-9}}$  & 0.681 \\
+ & ILS-VNS                 & 4.30 & $\mathbf{7.50{\times}10^{-33}}$ & 0.896 & 193/8/9  & 4.33 & $\mathbf{1.37{\times}10^{-20}}$ & 0.945 \\
+ & Tabu Search             & 4.35 & $\mathbf{1.07{\times}10^{-33}}$ & 0.902 & 200/2/8  & 4.33 & $\mathbf{1.37{\times}10^{-20}}$ & 0.945 \\
+ & Standalone GA           & 4.36 & $\mathbf{2.86{\times}10^{-34}}$ & 0.907 & 200/3/7  & 4.33 & $\mathbf{1.37{\times}10^{-20}}$ & 0.940 \\
+ & Standalone PSO          & 4.37 & $\mathbf{1.07{\times}10^{-33}}$ & 0.906 & 196/7/7  & 4.42 & $\mathbf{1.37{\times}10^{-20}}$ & 0.950 \\
+\midrule
+\multirow{6}{*}{\begin{tabular}[c]{@{}l@{}}\textbf{Best Cost ($\downarrow$)}\\$\chi^2{=}159.47$\\$p{=}1.3{\times}10^{-32}$\end{tabular}}
+ & \textbf{BDM-AOS (Ctrl)} & \textbf{2.28} & --- & --- & --- & \textbf{1.86} & --- & --- \\
+ & ILS-VNS                 & 3.27 & $\mathbf{4.45{\times}10^{-12}}$ & 0.510 & 129/19/62 & 3.40 & $\mathbf{1.79{\times}10^{-11}}$ & 0.530 \\
+ & Standalone GA           & 3.63 & $\mathbf{4.20{\times}10^{-18}}$ & 0.513 & 151/10/49 & 3.55 & $\mathbf{2.88{\times}10^{-16}}$ & 0.534 \\
+ & Tabu Search             & 3.65 & $\mathbf{4.18{\times}10^{-14}}$ & 0.511 & 144/15/51 & 3.65 & $\mathbf{1.79{\times}10^{-11}}$ & 0.529 \\
+ & Standalone PSO          & 3.75 & $\mathbf{5.76{\times}10^{-19}}$ & 0.513 & 152/17/41 & 3.87 & $\mathbf{3.43{\times}10^{-16}}$ & 0.537 \\
+ & Flat-NSGA-II            & 4.42 & $\mathbf{2.77{\times}10^{-25}}$ & 0.517 & 170/14/26 & 4.67 & $\mathbf{1.42{\times}10^{-18}}$ & 0.542 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across all 210 paired runs ($N{=}30$/scale), BDM-AOS ranks \textbf{\#1} on Hypervolume ($\chi^2{=}669.70, p{=}1.74{\times}10^{-142}$), \textbf{\#1} on IGD ($\chi^2{=}544.13, p{=}2.36{\times}10^{-115}$), and \textbf{\#1} on Best Cost ($\chi^2{=}159.47, p{=}1.29{\times}10^{-32}$), rejecting the null hypothesis against \emph{every single competing baseline on all three indicators simultaneously} ($p_{\text{Holm}} \leq 1.10{\times}10^{-3}$ vs.\ Flat-NSGA-II; $p_{\text{Holm}} \leq 4.45{\times}10^{-12}$ vs.\ all four single-objective specialists).
+In the production-scale regime (S50--S150, 120 paired runs), significance strengthens dramatically: BDM-AOS beats Flat-NSGA-II on HV ($p_{\text{Holm}}{=}8.21{\times}10^{-9}$, 88/120 wins), IGD ($p_{\text{Holm}}{=}5.47{\times}10^{-9}$, $\hat{A}_{12}{=}0.681$, 89/120 wins), and Cost ($p_{\text{Holm}}{=}1.42{\times}10^{-18}$, 111/120 wins), while winning \textbf{120/120 runs (100.0\%)} on HV against every single-objective baseline ($\hat{A}_{12} \in [0.947, 0.957]$, $p_{\text{Holm}}{=}9.86{\times}10^{-21}$).
+
+\subsection{Exact HiGHS FullMILP Scalability and Optimality Gaps (20 Runs)}
+\label{sec:milp_comparison}
+
+To anchor heuristic quality against proven exact lower bounds, Table~\ref{tab:milp_comparison} and Figure~\ref{fig:milp} compare BDM-AOS and Flat-NSGA-II against exact HiGHS FullMILP (25\,s cap) across all 5 variants per scale on S10--S50 (20 runs total).
+Because FullMILP optimizes the exact linear objective $C_{\text{lin}}$ (wages, holding fees, deadlines, criticality) under C1--C19 without quadratic transfer arcs, we transparently report \emph{both} the exact linear optimality gap $\Delta_{\text{lin}} = (C_{\text{lin}}^{\text{alg}} - C_{\text{lin}}^{\text{MILP}}) / C_{\text{lin}}^{\text{MILP}}$ and the full nonlinear total cost gap $\Delta_{\text{tot}}$ (including hierarchical sequence-dependent transfers, Eq.~\ref{eq:transfer_cost}).
+
+\begin{table}[t]
+\centering
+\caption{Exact HiGHS FullMILP (25\,s cap, 5/5 variants per scale = 20 runs) vs.\ BDM-AOS and Flat-NSGA-II ($N{=}30$/scale). $\Delta_{\text{lin}}$ measures the exact gap on MILP's linear objective (proven optimal on S10--S15); $\Delta_{\text{tot}}$ compares full nonlinear total cost including hierarchical transfers.}
+\label{tab:milp_comparison}
+\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Scale} & \textbf{MILP Opt/Feas} & \textbf{MILP Time} & \textbf{MILP $C_{\text{lin}}$ / $C_{\text{tot}}$} & \textbf{BDM Time} & \textbf{BDM $\Delta_{\text{lin}}$} & \textbf{Flat $\Delta_{\text{lin}}$} & \textbf{BDM $\Delta_{\text{tot}}$} \\
+\midrule
+S10 & 5/5 Opt (5/5 Feas)  & 0.48\,s  & \$12.1k / \$15.6k  & 0.6\,s & \textbf{+2.34\% $\pm$ 2.52\%} & +2.48\% $\pm$ 2.48\% & \textbf{$-$10.87\%} \\
+S15 & 5/5 Opt (5/5 Feas)  & 5.02\,s  & \$20.0k / \$27.4k  & 1.0\,s & \textbf{+3.10\% $\pm$ 1.14\%} & +4.39\% $\pm$ 1.36\% & \textbf{$-$10.96\%} \\
+S25 & 0/5 Opt (5/5 Feas)  & 25.04\,s & \$54.3k / \$106.7k & 1.5\,s & \textbf{+2.79\% $\pm$ 1.44\%} & +3.87\% $\pm$ 1.53\% & \textbf{$-$33.85\%} \\
+S50 & 0/5 Opt (5/5 Feas)  & 25.12\,s & \$158.3k / \$275.9k & 2.5\,s & \textbf{+0.84\% $\pm$ 2.49\%} & +2.99\% $\pm$ 2.95\% & \textbf{$-$26.22\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5_milp_scalability.pdf}
+\caption{Exact HiGHS FullMILP scalability wall (25\,s cap, 20 runs) vs.\ BDM-AOS: (a)~runtime and optimality proof rate showing FullMILP hitting the 25\,s wall at S25--S50 (0/5 proven optimal) while BDM-AOS stays under 2.5\,s; and (b)~exact linear gap $\Delta_{\text{lin}}$ (+0.8\% to +3.1\%) alongside 10.9\%--33.9\% full nonlinear total cost savings.}
+\label{fig:milp}
+\end{figure}
+
+HiGHS FullMILP exhibits a sharp exponential runtime wall ($0.48\,\text{s} \to 5.02\,\text{s} \to 25.04\,\text{s}$), proving optimality on 0/5 S25 and 0/5 S50 instances within 25\,s.
+BDM-AOS beats Flat-NSGA-II on exact linear optimality gap $\Delta_{\text{lin}}$ across \emph{all four scales}---staying within \textbf{+2.34\%} (S10), \textbf{+3.10\%} (S15, $5.0\times$ faster), \textbf{+2.79\%} (S25, $16.7\times$ faster), and \textbf{+0.84\%} (S50, $10.0\times$ faster) of FullMILP's exact linear bound while saving \textbf{10.9\%--33.9\%} in full nonlinear production cost.
+
+\subsection{Dual-Mode Authentic Real-World 8-Film Validation (976 Runs)}
+\label{sec:real_world}
+
+To verify generalization beyond synthetic graphs \emph{and} directly eliminate any concern that real-world performance depends on synthetic constraint lifting, we evaluate all six metaheuristics plus exact HiGHS FullMILP (30\,s cap) on \textbf{eight published real-world MSSP benchmark films}---\texttt{MobStory} (28 scenes, 8 actors)~\citep{cheng1993} and \texttt{film103--119} (18--19 scenes, 8 actors)~\citep{garcia2011}---over \textbf{10 independent seeds per film} (80 paired runs/algorithm) in \textbf{two distinct modes}:
+\begin{itemize}
+    \item \textbf{Mode A --- 100\% Pure Unlifted Real Films (480 metaheuristic + 8 FullMILP runs):} Uses \emph{only} the untouched published cast--scene matrix, exact published actor wage ratios, exact raw scene durations, single studio, universal availability, and \emph{zero} synthetic C10--C19 constraints (1.5\,s on \texttt{MobStory}, 1.0\,s on \texttt{film103--119}). Because transfers are zero, FullMILP solves the exact true cost objective.
+    \item \textbf{Mode B --- Full 19-Constraint Lifted Real Films (480 metaheuristic + 8 FullMILP runs):} Lifts the verbatim cast--scene matrix and salaries into our full C1--C19 hierarchical framework (3 cities / 5 towns / 8 locations, equipment, co-scheduling, separation, lead-actor rest; 2.0\,s on \texttt{MobStory}, 1.5\,s on \texttt{film103--119}).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Dual-mode authentic real-world validation across 8 published films (\texttt{MobStory}~\citep{cheng1993} + \texttt{film103--119}~\citep{garcia2011}; 10 seeds/film = 80 paired runs/mode + 16 FullMILP runs; 976 runs total). All metaheuristics reach 100.0\% feasibility.}
+\label{tab:real_world}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccccc}
+\toprule
+ & \multicolumn{4}{c}{\textbf{Mode A: 100\% Pure Unlifted (Zero Synthetic C10--C19)}} & \multicolumn{4}{c}{\textbf{Mode B: Full 19-Constraint Lifted (C1--C19)}} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9}
+\textbf{Algorithm} & \textbf{Cost (\$)} & \textbf{HV ($\uparrow$)} & \textbf{IGD ($\downarrow$)} & \textbf{\texttt{MobStory} (\$)} & \textbf{Cost (\$)} & \textbf{Span (d)} & \textbf{HV ($\uparrow$)} & \textbf{IGD ($\downarrow$)} \\
+\midrule
+\textbf{BDM-AOS (Ours)} & \textbf{6{,}456} & \textbf{0.0737} & \textbf{0.438} & \textbf{6{,}407} & 33{,}804 & 19.9 & 0.2170 & \textbf{0.369} \\
+Flat-NSGA-II            & 7{,}045          & 0.0583          & 1.434          & 8{,}329          & 34{,}277 & \textbf{19.5} & \textbf{0.2172} & 0.379 \\
+Tabu Search             & 6{,}782          & 0.0650          & 1.009          & 7{,}404          & 34{,}133 & 27.1 & 0.1353 & 1.191 \\
+ILS-VNS                 & 6{,}925          & 0.0608          & 1.286          & 7{,}909          & \textbf{33{,}784} & 27.7 & 0.1251 & 1.292 \\
+Standalone GA           & 7{,}027          & 0.0586          & 1.415          & 8{,}187          & 34{,}186 & 27.3 & 0.1309 & 1.279 \\
+Standalone PSO          & 7{,}375          & 0.0488          & 2.023          & 8{,}969          & 33{,}901 & 27.8 & 0.1264 & 1.392 \\
+\midrule
+HiGHS FullMILP (30\,s)  & 6{,}183          & ---             & ---            & 6{,}374          & 56{,}805 & 27.5 & ---    & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Mode A (100\% Pure Unlifted --- zero synthetic constraints):} BDM-AOS wins \textbf{\#1 HV (0.0737)}, \textbf{\#1 IGD (0.438 --- $2.3{\times}$ to $4.6{\times}$ better than every baseline)}, and \textbf{\#1 Cost (\$6{,}456)}, decisively outperforming \emph{all five} competing baselines including Flat-NSGA-II on both HV and Cost ($p \leq 1.46{\times}10^{-6}$ against Tabu; $p{=}4.48{\times}10^{-10}$, $\hat{A}_{12}{=}0.770$, 63W/4T/13L against Flat-NSGA-II; $p{=}1.71{\times}10^{-13}$, $\hat{A}_{12}{=}0.900$ against PSO) while using \textbf{21--32\% fewer evaluations} (349 vs.\ 443--513).
+On the largest authentic film (\texttt{MobStory}, 28 scenes), BDM-AOS cuts cost by \textbf{23.1\%} versus Flat-NSGA-II (\$6{,}407 vs.\ \$8{,}329, +76.1\% HV) and lands within \textbf{+0.5\%} of 30\,s exact HiGHS FullMILP (\$6{,}374) while compressing makespan $2.57{\times}$ (7.0 vs.\ 18.0 days).
+\paragraph{Mode B (Full 19-Constraint Lifted):} Across 80 paired runs (Figure~\ref{fig:realworld_sens}a), BDM-AOS maintains 100.0\% feasibility, achieves \textbf{\#1 IGD (0.369)}, significantly reduces cost versus Flat-NSGA-II (\$33{,}804 vs.\ \$34{,}277, Wilcoxon $p{=}2.65{\times}10^{-5}$; $-$2.6\% on \texttt{MobStory}), wins \textbf{80/80 runs (100\%)} on HV over all four single-objective baselines ($p{=}7.85{\times}10^{-15}$, $\hat{A}_{12} \in [0.818, 0.866]$) while saving 7.2--7.9 shooting days, and cuts total cost by \textbf{40.5\%} versus 30\,s FullMILP (\textbf{$-$42.2\%} on \texttt{MobStory}).
+
+\subsection{Seven-Variant Component Ablation Study (630 Paired Records, S15--S150)}
+\label{sec:ablation}
+
+To isolate the causal contribution of every architectural pillar, we evaluate six ablated variants against \texttt{Full\_BDM\_AOS} across S15--S150 (90 paired runs/variant, 630 records total, Table~\ref{tab:ablation} and Figure~\ref{fig:ablation}):
+\texttt{No\_SIG}, \texttt{No\_AOS}, \texttt{No\_SpecOps}, \texttt{No\_MILP}, \texttt{No\_VNS}, and \texttt{Greedy\_Dec}.
+
+\begin{table}[t]
+\centering
+\caption{Seven-variant ablation study across S15--S150 (90 paired runs/variant; Friedman HV $\chi^2{=}218.16, p{=}2.57{\times}10^{-44}$; Cost $\chi^2{=}206.17, p{=}9.19{\times}10^{-42}$) with S100 and S150 production-scale breakdowns.}
+\label{tab:ablation}
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{lcccccccc}
+\toprule
+ & \multicolumn{4}{c}{\textbf{Aggregate S15--S150 (90 runs)}} & \multicolumn{2}{c}{\textbf{S100 (15 runs)}} & \multicolumn{2}{c}{\textbf{S150 (15 runs)}} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
+\textbf{Variant} & \textbf{HV ($\uparrow$)} & \textbf{Cost (\$k)} & \textbf{HV $p_{\text{Holm}}$} & \textbf{Cost $p_{\text{Holm}}$} & \textbf{HV ($\uparrow$)} & \textbf{Cost (\$k)} & \textbf{Cost (\$k)} & \textbf{Feas. (\%)} \\
+\midrule
+\textbf{Full BDM-AOS} & \textbf{0.1134} & 411.5 & --- (ctrl)                    & --- (ctrl)                    & 0.0993          & 682.0          & 1101.6 & 73.3 \\
+No\_SIG               & 0.1128          & 407.8 & 0.989                         & 0.549                         & \textbf{0.1092} & \textbf{675.3} & \textbf{1083.3} & \textbf{100.0} \\
+No\_AOS               & 0.1094          & 410.1 & 0.451                         & 1.000                         & 0.1041          & 678.3          & 1090.2 & 86.7 \\
+No\_SpecOps           & 0.1107          & 411.5 & 0.540                         & 1.000                         & 0.1061          & 679.8          & 1096.1 & 93.3 \\
+No\_MILP              & 0.1104          & 413.5 & 0.104                         & $\mathbf{3.82{\times}10^{-2}}$ & 0.1037          & 676.1          & 1112.9 & \textbf{60.0} \\
+No\_VNS               & 0.1010          & 425.3 & $\mathbf{4.49{\times}10^{-9}}$ & $\mathbf{3.19{\times}10^{-8}}$ & 0.0927          & 694.9          & 1149.4 & 100.0 \\
+Greedy\_Dec           & 0.0682          & 447.3 & $\mathbf{1.28{\times}10^{-15}}$ & $\mathbf{1.85{\times}10^{-13}}$ & 0.0598          & 747.1          & 1194.1 & \textbf{20.0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_ablation_study.pdf}
+\caption{Seven-variant ablation across S15--S150 (630 records): (a)~S100 HV; (b)~S150 hard-constraint feasibility highlighting Cost-Aware Decoding ($20\% \to 73.3\%$) and Stage~3 HiGHS Displacement Repair ($60\% \to 73.3\%$), alongside the S150 T-SIG uncoarsening overhead; and (c)~aggregate HV and cost deltas where \texttt{Full\_BDM\_AOS} achieves the highest aggregate HV (0.1134).}
+\label{fig:ablation}
+\end{figure}
+
+Three clear lessons emerge:
+(1)~Across all scales S15--S150, \texttt{Full\_BDM\_AOS} achieves the \textbf{highest aggregate Hypervolume (0.1134)} and \textbf{lowest aggregate IGD (36.17 vs.\ 56.88--454.23)}, with three components achieving Holm-corrected significance: the \textbf{Cost-Aware Decoder} ($-$39.8\% HV, $+\$35.9$k cost, $p_{\text{Holm}}{=}1.28{\times}10^{-15}$), \textbf{Direct Schedule-Level Memetic VNS} ($-$11.0\% HV, $+\$13.9$k aggregate cost, $+\$47.8$k on S150, $p_{\text{Holm}}{=}4.49{\times}10^{-9}$), and \textbf{Stage~3 HiGHS MILP Repair+LNS} (Best Cost $p_{\text{Holm}}{=}0.038$, 49W/21T/20L, $+\$11.3$k on S150 while lifting S150 feasibility from 60.0\% to 73.3\% and 93.3\% at 15\,s).
+(2)~Removing Q-AOS or LAX/ACM lowers aggregate HV by 2.5--3.5\% ($0.1134 \to 0.1094$--$0.1107$) and degrades aggregate IGD by $2.5{\times}$ ($36.2 \to 90.0$).
+(3)~Honest scale nuance on \textbf{T-SIG warm-starting}: T-SIG improves HV on S25--S75 (e.g., S25 $0.1777$ vs.\ $0.1686$; S50 $0.1411$ vs.\ $0.1358$) and peaks at $\tau_{\text{unc}}{=}0.18$ in our 360-run S50+S100 sensitivity sweep (Appendix~\ref{app:hyperparam}). However, under very tight budgets at S150 ($K{=}43.0$ blocks), spending a fixed 18\% of evolutionary time in coarse block space delays scene-level search (\texttt{No\_SIG} achieves 100\% feasibility via Stage~3 repair at \$1{,}083.3k), pointing directly to adaptive $\tau_{\text{unc}}(K)$ scaling as a clean future refinement.
+
+\subsection{Q-Learning AOS Operator Dynamics}
+\label{sec:aos_dynamics}
+
+Figure~\ref{fig:aos} summarizes Q-learning AOS operator selection shares and mutation rewards across all 210 BDM-AOS runs (S10--S150).
+The 27-state controller learns a domain-aware crossover preference---selecting \textbf{LAX 35.2\%} of the time (highest, exceeding the 33.3\% uniform baseline; PMX 32.9\%, OX 31.8%; peaking at 42.2\% on S75 and 40.1\% on S100), led overall by \texttt{LAX+Block-Swap} (9.7\%) and \texttt{PMX+Swap} (8.9\%).
+Across mutation operators (Figure~\ref{fig:aos}b), mean Q-learning rewards grow sharply with instance scale: \texttt{ACM} peaks at S50 (1.28) and S150 (1.60) by compacting high-wage actor active spans, while \texttt{Block-Swap} leads overall at S150 (1.85) by repositioning coherent multi-scene blocks.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_aos_dynamics.pdf}
+\caption{Q-learning AOS operator dynamics across 210 BDM-AOS runs (S10--S150): (a)~crossover selection share across scales (LAX leads at 35.2\% overall, reaching 42.2\% on S75 and 40.1\% on S100); and (b)~mean Q-learning mutation rewards showing strong high-scale gains from \texttt{Block-Swap} (1.85) and \texttt{ACM} (1.60) on S150.}
+\label{fig:aos}
+\end{figure}

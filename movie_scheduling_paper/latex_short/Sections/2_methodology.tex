@@ -1,0 +1,89 @@
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Problem Formulation}
+\label{sec:formulation}
+
+\paragraph{Sets and parameters.}
+Let $\mathcal{S}$, $\mathcal{A}$, $\mathcal{D}$, $\mathcal{C}$, $\mathcal{I}$, $\mathcal{L}$, $\mathcal{E}$, $\mathcal{G}$ denote scenes, actors, days, cities, towns, locations, equipment types, and mandatory co-scheduling groups.
+Surjective mappings $\phi: \mathcal{L} \to \mathcal{I}$ and $\psi: \mathcal{I} \to \mathcal{C}$ encode the three-tier geographic hierarchy.
+Each scene $s \in \mathcal{S}$ has shooting duration $\delta_s$, required actors $A(s) \subseteq \mathcal{A}$, compatible locations $L(s) \subseteq \mathcal{L}$, and an optional time window with deadline penalty.
+Each actor $a \in \mathcal{A}$ has daily wage $w_a$, availability calendar $\mathcal{D}_a$, consecutive-day limit $\bar{h}_a$, booking window $[\beta^s_a, \beta^e_a]$, and holding fee $h_a$.
+
+\paragraph{Decision variables.}
+Seven binary families: $x_{s,d}$ (scene--day assignment), $y_{s,l}$ (scene--location assignment), $v_{a,s,d}$ (actor participation), $z_{l,s,d}$ (location--scene--day), $u_{i,d}$ (active town per day), $\phi_{a,d}$ (actor idle on booked day), $w_{a,d}$ (actor working-day indicator).
+
+\paragraph{Bi-objective formulation.}
+We simultaneously minimise cost $f_1$ and makespan $f_2$:
+\begin{align}
+f_1 &= \underbrace{\sum_{a} w_a \bigl|\{d : \sum\nolimits_{s} v_{a,s,d} \geq 1\}\bigr|}_{\text{actor wages}}
+     + \underbrace{\sum_{d}\;\sum_{l \neq l'} c_{l,l'}\,\sigma_{l,l',d}}_{\text{hierarchical transfers}}
+     + \underbrace{\sum_{s} \rho_s\,(\mathrm{day}(s) - \bar{d}_s)^{+}}_{\text{deadline penalties}}
+     \nonumber \\
+    &\quad
+     + \underbrace{\sum_{l,s,d} \frac{z_{l,s,d}}{\kappa^{L}_{l}}
+                 + \sum_{a,s,d} \frac{v_{a,s,d}}{\kappa^{A}_{a}}}_{\text{criticality-weighted utilisation}}
+     + \underbrace{\sum_{a} h_a \sum_{d} \phi_{a,d}}_{\text{holding fees}}
+     \label{eq:cost}\\[4pt]
+f_2 &= \max_{s} \sum_{d} d \cdot x_{s,d}
+     - \min_{s} \sum_{d} d \cdot x_{s,d} + 1
+     \label{eq:makespan}
+\end{align}
+where $c_{l,l'}$ is the composite transfer cost between locations (intra-town / inter-town / inter-city by geographic tier), $\sigma_{l,l',d}$ indicates a location change on day $d$, and $(\cdot)^{+} = \max(0,\cdot)$.
+
+\paragraph{19 constraint families (C1--C19).}
+\textbf{C1--C4}~\emph{Assignment}: each scene scheduled exactly once, at exactly one location, respecting precedence and time windows.
+\textbf{C5--C7}~\emph{Capacity and availability}: daily shooting-hour cap; actor and location availability calendars.
+\textbf{C8--C9}~\emph{Variable linking}: $v_{a,s,d}$ and $z_{l,s,d}$ couple scene scheduling to actor/location use; $w_{a,d}$ gives a scene-agnostic working-day indicator.
+\textbf{C10--C13}~\emph{Geographic logistics}: location--town consistency; at most one active town per day (C11); no overnight town switches (C12); rolling consecutive-day labour limits (C13).
+\textbf{C14}~\emph{Equipment sharing}: specialised equipment supply not exceeded per day.
+\textbf{C15}~\emph{Booking and holding fees}: $\phi_{a,d}=1$ when actor is under contract but not shooting.
+\textbf{C16--C17}~\emph{Scene coordination}: mandatory co-scheduling groups; minimum inter-scene separation.
+\textbf{C18--C19}~\emph{Concurrency and rest}: location concurrency limits; mandatory rest windows for lead actors.
+
+\subsection{Temporal-Aware Scene Interaction Graph (T-SIG)}
+\label{sec:sig}
+
+We build an undirected weighted graph on $\mathcal{S}$ with edge weights capturing cast, location, transfer, and time-window coupling:
+\begin{equation}
+  w(s_i, s_j) = \alpha J_A(s_i, s_j) + \beta J_L(s_i, s_j) + \gamma \frac{1}{1 + \bar{c}(s_i, s_j)} + \delta O_T(s_i, s_j)
+  \label{eq:sig}
+\end{equation}
+where $J_A$, $J_L$ are actor/location Jaccard similarities, $\bar{c}(s_i,s_j)$ is average composite transfer cost, $O_T$ is feasible time-window overlap, and $(\alpha,\beta,\gamma,\delta)=(0.40,0.25,0.15,0.20)$.
+Co-scheduling groups $G_k \in \mathcal{G}$ receive clique weight $2.0$; separation pairs $(s_i,s_j)\in\mathcal{F}$ are attenuated.
+Louvain community detection~\citep{blondel2008} partitions $\mathcal{S}$ into shooting blocks $B_1,\ldots,B_K$ ($K\approx 26.6$ on S100; $K\approx 43.0$ on S150), compressing the initial search space from $n!$ to $K!$.
+
+\subsection{Three-Stage Multilevel Matheuristic}
+\label{sec:bilevel}
+
+\textbf{Stage 1 (Coarse T-SIG Warm-Start, 18\% of evo budget).}
+NSGA-II~\citep{deb2002} evolves $K$-block permutations to rapidly align town-coherent, cast-grouped macro-orderings.
+
+\textbf{Stage 2 (Multilevel Uncoarsening, Cost-Aware Decoder, Constrained Dominance, AOS, and Transfer-Aware Direct VNS).}
+Elite block permutations uncoarsen into $n$-scene permutations after 18\% of evolutionary time or stagnation $\ge 3$.
+Each individual carries a trade-off weight $\lambda \in [0,1]$; the \emph{Cost-Aware Decoder} scans feasible $(d,l)$ pairs enforcing C1--C19 via $O(\log T)$ binary-indexed neighbor lookups to minimize marginal wages, transfers, holding-fee recovery, deadlines, criticality, and $\lambda \omega_M \Delta f_2$, while Deb's constrained dominance protects zero-violation archives.
+A compact 27-state \emph{Q-learning AOS} ($\alpha{=}0.15, \gamma{=}0.85$) selects among 12 pairs ($\{\text{PMX, OX, LAX}\}\times\{\text{Swap, Block-Swap, ACM, Insertion}\}$) using $\Delta\mathrm{HV}$ rewards.
+Every 3 generations, an $O(1)$-amortized \emph{Direct Schedule-Level VNS} applies exact neighbor-day transfer-delta actor-day consolidation ($\mathcal{N}_1$) and boundary makespan peeling ($\mathcal{N}_2$) to elite anchors.
+
+\textbf{Stage 3 (Exact HiGHS Displacement Repair \& Fix-and-Optimize LNS, 15--22\% of budget).}
+For any infeasible archive schedule, Stage~3 executes two-phase \emph{Isolation-Guided Displacement Repair}: Phase~A unfixes violated scenes and their C16 cliques; if still infeasible, Phase~B identifies isolated feasible days and jointly unfixes blocking scenes on those days for exact HiGHS displacement.
+On feasible elites, Stage~3 selects 12--24 high-cost, transfer-jump, or boundary scenes, fixes remaining scenes, and solves the exact sub-MILP via HiGHS~\citep{huangfu2018} with continuous-implied integrality reductions for $w_{a,d}$ and $u_{l,d}$ ($\approx 70\%$ fewer integer variables), followed by a post-MILP Lamarckian VNS ripple.
+
+\begin{algorithm}[t]
+\caption{BDM-AOS: Three-Stage Multilevel Matheuristic}
+\label{alg:bdmaos}
+\begin{algorithmic}[1]
+\REQUIRE MSSP instance; wall-clock budget $B$
+\ENSURE Non-dominated feasible Pareto front $\mathcal{F}^*$ enforcing C1--C19
+\STATE Build T-SIG via Eq.~\eqref{eq:sig}; $\{B_1,\ldots,B_K\} \leftarrow \mathrm{Louvain}(\text{T-SIG})$
+\STATE \textbf{[Stage 1]} Initialize $K$-block NSGA-II population $P$ with diverse decoder weights $\lambda\in[0,1]$
+\WHILE{elapsed $< (1-\rho_{\text{milp}})B$}
+  \STATE Uncoarsen $P$ to $n$-scene permutations after $18\%$ evo budget or stagnation $\geq 3$ \COMMENT{\textbf{Stage 2}}
+  \STATE $(cx, mut) \leftarrow \mathrm{AOS.select}(s\in\{0..26\})$; evolve offspring; decode via Cost-Aware Decoder
+  \STATE $P \leftarrow \mathrm{Constrained\text{-}NSGA\text{-}II}(P \cup Q)$; $\mathrm{AOS.update}(r=\Delta\mathrm{HV})$
+  \STATE Every 3 gens: apply exact transfer-delta Direct VNS ($\mathcal{N}_1,\mathcal{N}_2$) to elite anchors
+\ENDWHILE
+\STATE \textbf{[Stage 3]} While elapsed $< B$: 2-phase HiGHS Displacement Repair (if infeasible) \& Fix-and-Optimize LNS + VNS ripple
+\RETURN Non-dominated feasible Pareto archive $\mathcal{F}^*$
+\end{algorithmic}
+\end{algorithm}

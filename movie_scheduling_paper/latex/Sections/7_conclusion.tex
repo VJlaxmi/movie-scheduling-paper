@@ -1,0 +1,19 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We introduced \textbf{BDM-AOS}, a three-stage multilevel decomposition matheuristic for the bi-objective Movie Scene Scheduling Problem under a comprehensive 19-constraint-family, three-tier hierarchical MILP formulation.
+By integrating a Temporal-Aware Scene Interaction Graph (T-SIG) with Louvain warm-starting and multilevel uncoarsening, a $\lambda$-weighted Cost-Aware Decoder with Deb's constrained dominance archiving, a compact 27-state Q-learning Adaptive Operator Selection controller with LAX and ACM, an exact neighbor-day transfer-delta Direct Schedule-Level Memetic VNS, and a Stage~3 exact HiGHS MILP engine featuring two-phase Isolation-Guided Displacement Repair and Fix-and-Optimize LNS, BDM-AOS achieves simultaneous feasibility guarantees, cost minimization, and Pareto-front breadth from 10 to 150 scenes.
+
+Across \textbf{3{,}336 controlled experiments} spanning seven synthetic scales (S10--S150, $N{=}30$ paired runs/scale = 1{,}260 main + 540 ablation + 20 FullMILP runs), a 180-run $2{\times}$ extended-budget check (S100 at 10\,s, S150 at 15\,s), eight authentic published real-world films (\texttt{MobStory} and \texttt{film103--119}, 10 seeds/film in \emph{both} 100\% unlifted pure mode and full 19-constraint lifted mode, 976 runs), and a 360-run hyperparameter sensitivity sweep, BDM-AOS maintains \textbf{100.0\% hard-constraint feasibility across S10--S100 (180/180 runs)}, \textbf{100.0\% on all 160 real-world runs and 360 sensitivity runs}, and \textbf{76.7--93.3\% on S150} (where all five competing metaheuristics collapse to 16.7--46.7\%) while using \textbf{17--32\% fewer objective evaluations}.
+BDM-AOS ranks \textbf{\#1 in Hypervolume} ($\chi^2{=}669.70$, $p{=}1.74{\times}10^{-142}$), \textbf{\#1 in IGD} ($\chi^2{=}544.13$), and \textbf{\#1 in Best Production Cost} ($\chi^2{=}159.47$), significantly beating Flat-NSGA-II ($p_{\text{Holm}} \leq 1.10{\times}10^{-3}$ across all 210 runs; $p_{\text{Holm}} \leq 8.21{\times}10^{-9}$ across S50--S150) and all four single-objective cost specialists ($p_{\text{Holm}} \leq 4.45{\times}10^{-12}$).
+It stays within 0.8--3.1\% of exact HiGHS FullMILP linear optimality while cutting full nonlinear production cost by 10.9--33.9\% on S10--S50, and dominates \emph{every} baseline on 100\% unlifted real-world film matrices ($p \leq 1.46{\times}10^{-6}$, $\hat{A}_{12} \in [0.672, 0.900]$), matching 30\,s exact FullMILP within $+0.5\%$ on \texttt{MobStory} ($-$23.1\% cost vs.\ Flat-NSGA-II, $2.57{\times}$ shorter makespan).
+
+\subsection{Future Work}
+
+Promising directions include:
+\begin{itemize}
+    \item \textbf{Proprietary studio log validation:} Evaluating BDM-AOS on commercial 100--150 scene production scripts (e.g.,~\citet{tekin2023}) with empirical weather permits, overtime tiers, and crew-turnaround calendars.
+    \item \textbf{Scale-adaptive uncoarsening and branch-and-cut transfer cuts:} Adapting $\tau_{\text{unc}}$ dynamically when Louvain block count $K > 35$, and adding lazy inter-day transfer cuts into Stage~3 HiGHS sub-MILPs.
+    \item \textbf{Many-objective and stochastic extensions:} Extending BDM-AOS via NSGA-III~\citep{deb2014} to balance cost, makespan, crew fatigue, and carbon emissions under stochastic weather/illness disruptions with rolling-horizon recourse.
+    \item \textbf{Neural/contextual AOS:} Replacing tabular Q-learning with lightweight contextual bandits or graph neural embeddings over the T-SIG to transfer operator policies zero-shot across unseen productions.
+\end{itemize}

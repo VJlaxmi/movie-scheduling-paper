@@ -1,0 +1,543 @@
+{
+  "mode": "lifted",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "n_paired_runs": 80,
+  "films": {
+    "film103": {
+      "BDM_AOS": {
+        "hv_mean": 0.1904618158251776,
+        "cost_mean": 30875.209212709946,
+        "min_span_mean": 17.9,
+        "feasible_rate": 1.0
+      },
+      "FlatNSGA2": {
+        "hv_mean": 0.18626038775336748,
+        "cost_mean": 31462.47981915988,
+        "min_span_mean": 18.4,
+        "feasible_rate": 1.0
+      },
+      "ILSVNS": {
+        "hv_mean": 0.11879731057639671,
+        "cost_mean": 31028.807457850628,
+        "min_span_mean": 27.0,
+        "feasible_rate": 1.0
+      },
+      "StandaloneGA": {
+        "hv_mean": 0.11578656676387836,
+        "cost_mean": 31304.114284803247,
+        "min_span_mean": 27.1,
+        "feasible_rate": 1.0
+      },
+      "StandalonePSO": {
+        "hv_mean": 0.10937717922037156,
+        "cost_mean": 31388.983112981332,
+        "min_span_mean": 27.8,
+        "feasible_rate": 1.0
+      },
+      "TabuSearch": {
+        "hv_mean": 0.11340285460863604,
+        "cost_mean": 31129.92375353751,
+        "min_span_mean": 27.5,
+        "feasible_rate": 1.0
+      }
+    },
+    "film105.dat": {
+      "BDM_AOS": {
+        "hv_mean": 0.23295569598168,
+        "cost_mean": 36644.85935744707,
+        "min_span_mean": 21.3,
+        "feasible_rate": 1.0
+      },
+      "FlatNSGA2": {
+        "hv_mean": 0.23976611327230396,
+        "cost_mean": 37278.08107893942,
+        "min_span_mean": 20.1,
+        "feasible_rate": 1.0
+      },
+      "ILSVNS": {
+        "hv_mean": 0.14788567269618771,
+        "cost_mean": 38086.07089922297,
+        "min_span_mean": 26.9,
+        "feasible_rate": 1.0
+      },
+      "StandaloneGA": {
+        "hv_mean": 0.1630439769979675,
+        "cost_mean": 38520.472592421866,
+        "min_span_mean": 25.8,
+        "feasible_rate": 1.0
+      },
+      "StandalonePSO": {
+        "hv_mean": 0.15956526555060396,
+        "cost_mean": 38190.97864203057,
+        "min_span_mean": 26.1,
+        "feasible_rate": 1.0
+      },
+      "TabuSearch": {
+        "hv_mean": 0.15291240236026063,
+        "cost_mean": 38419.77236767116,
+        "min_span_mean": 26.5,
+        "feasible_rate": 1.0
+      }
+    },
+    "film114.dat": {
+      "BDM_AOS": {
+        "hv_mean": 0.11737550601853501,
+        "cost_mean": 34893.17151842817,
+        "min_span_mean": 22.2,
+        "feasible_rate": 1.0
+      },
+      "FlatNSGA2": {
+        "hv_mean": 0.10462936368593789,
+        "cost_mean": 35289.85767335249,
+        "min_span_mean": 23.7,
+        "feasible_rate": 1.0
+      },
+      "ILSVNS": {
+        "hv_mean": 0.08654133381057912,
+        "cost_mean": 34973.37446296977,
+        "min_span_mean": 27.2,
+        "feasible_rate": 1.0
+      },
+      "StandaloneGA": {
+        "hv_mean": 0.08300206186001045,
+        "cost_mean": 35272.886595147764,
+        "min_span_mean": 27.5,
+        "feasible_rate": 1.0
+      },
+      "StandalonePSO": {
+        "hv_mean": 0.08818325722164652,
+        "cost_mean": 34710.89027718558,
+        "min_span_mean": 27.2,
+        "feasible_rate": 1.0
+      },
+      "TabuSearch": {
+        "hv_mean": 0.08125507714577408,
+        "cost_mean": 35617.81675999103,
+        "min_span_mean": 27.4,
+        "feasible_rate": 1.0
+      }
+    },
+    "film116.dat": {
+      "BDM_AOS": {
+        "hv_mean": 0.2830902658476751,
+        "cost_mean": 22730.734744921436,
+        "min_span_mean": 16.4,
+        "feasible_rate": 1.0
+      },
+      "FlatNSGA2": {
+        "hv_mean": 0.2870454944325668,
+        "cost_mean": 22844.476379076194,
+        "min_span_mean": 15.8,
+        "feasible_rate": 1.0
+      },
+      "ILSVNS": {
+        "hv_mean": 0.12672109672985735,
+        "cost_mean": 22617.734623168762,
+        "min_span_mean": 23.2,
+        "feasible_rate": 1.0
+      },
+      "StandaloneGA": {
+        "hv_mean": 0.13823385380465747,
+        "cost_mean": 22687.3832211328,
+        "min_span_mean": 22.7,
+        "feasible_rate": 1.0
+      },
+      "StandalonePSO": {
+        "hv_mean": 0.16415591190173723,
+        "cost_mean": 22654.771087416888,
+        "min_span_mean": 21.6,
+        "feasible_rate": 1.0
+      },
+      "TabuSearch": {
+        "hv_mean": 0.14787239756703238,
+        "cost_mean": 22621.774005894626,
+        "min_span_mean": 22.3,
+        "feasible_rate": 1.0
+      }
+    },
+    "film117.dat": {
+      "BDM_AOS": {
+        "hv_mean": 0.24525242183876572,
+        "cost_mean": 31183.707312725797,
+        "min_span_mean": 17.9,
+        "feasible_rate": 1.0
+      },
+      "FlatNSGA2": {
+        "hv_mean": 0.25370547310848435,
+        "cost_mean": 31436.598684469274,
+        "min_span_mean": 17.1,
+        "feasible_rate": 1.0
+      },
+      "ILSVNS": {
+        "hv_mean": 0.10926107834640035,
+        "cost_mean": 30591.36588561924,
+        "min_span_mean": 28.0,
+        "feasible_rate": 1.0
+      },
+      "StandaloneGA": {
+        "hv_mean": 0.12316630536589987,
+        "cost_mean": 30794.29020119317,
+        "min_span_mean": 27.0,
+        "feasible_rate": 1.0
+      },
+      "StandalonePSO": {
+        "hv_mean": 0.11730141149334791,
+        "cost_mean": 30860.385779234475,
+        "min_span_mean": 27.4,
+        "feasible_rate": 1.0
+      },
+      "TabuSearch": {
+        "hv_mean": 0.16558735608863223,
+        "cost_mean": 31270.768185700686,
+        "min_span_mean": 23.9,
+        "feasible_rate": 1.0
+      }
+    },
+    "film118.dat": {
+      "BDM_AOS": {
+        "hv_mean": 0.15116727441849395,
+        "cost_mean": 37180.037506562396,
+        "min_span_mean": 15.2,
+        "feasible_rate": 1.0
+      },
+      "FlatNSGA2": {
+        "hv_mean": 0.14313090344508478,
+        "cost_mean": 37503.84861879631,
+        "min_span_mean": 15.8,
+        "feasible_rate": 1.0
+      },
+      "ILSVNS": {
+        "hv_mean": 0.11070874763508735,
+        "cost_mean": 36564.63844310363,
+        "min_span_mean": 20.5,
+        "feasible_rate": 1.0
+      },
+      "StandaloneGA": {
+        "hv_mean": 0.09951325280379349,
+        "cost_mean": 37415.33362480664,
+        "min_span_mean": 21.1,
+        "feasible_rate": 1.0
+      },
+      "StandalonePSO": {
+        "hv_mean": 0.08430933121234639,
+        "cost_mean": 37352.03234682021,
+        "min_span_mean": 22.8,
+        "feasible_rate": 1.0
+      },
+      "TabuSearch": {
+        "hv_mean": 0.09642537116271237,
+        "cost_mean": 37155.65746460746,
+        "min_span_mean": 21.6,
+        "feasible_rate": 1.0
+      }
+    },
+    "film119.dat": {
+      "BDM_AOS": {
+        "hv_mean": 0.3365055740187916,
+        "cost_mean": 34533.95722107439,
+        "min_span_mean": 17.7,
+        "feasible_rate": 1.0
+      },
+      "FlatNSGA2": {
+        "hv_mean": 0.34143248355848455,
+        "cost_mean": 34888.44421849048,
+        "min_span_mean": 15.9,
+        "feasible_rate": 1.0
+      },
+      "ILSVNS": {
+        "hv_mean": 0.22386957622621279,
+        "cost_mean": 34194.97145644672,
+        "min_span_mean": 25.1,
+        "feasible_rate": 1.0
+      },
+      "StandaloneGA": {
+        "hv_mean": 0.24946747826386564,
+        "cost_mean": 34641.12447981915,
+        "min_span_mean": 23.4,
+        "feasible_rate": 1.0
+      },
+      "StandalonePSO": {
+        "hv_mean": 0.20487334771924673,
+        "cost_mean": 34088.99976915343,
+        "min_span_mean": 26.3,
+        "feasible_rate": 1.0
+      },
+      "TabuSearch": {
+        "hv_mean": 0.25455389780545146,
+        "cost_mean": 34592.9990707829,
+        "min_span_mean": 23.1,
+        "feasible_rate": 1.0
+      }
+    },
+    "mobstory": {
+      "BDM_AOS": {
+        "hv_mean": 0.17950519696349662,
+        "cost_mean": 42391.551865241396,
+        "min_span_mean": 30.4,
+        "feasible_rate": 1.0
+      },
+      "FlatNSGA2": {
+        "hv_mean": 0.181550955352424,
+        "cost_mean": 43510.5622086991,
+        "min_span_mean": 29.4,
+        "feasible_rate": 1.0
+      },
+      "ILSVNS": {
+        "hv_mean": 0.07687184604692263,
+        "cost_mean": 42212.49357599534,
+        "min_span_mean": 43.7,
+        "feasible_rate": 1.0
+      },
+      "StandaloneGA": {
+        "hv_mean": 0.07488311305752178,
+        "cost_mean": 42848.880582303056,
+        "min_span_mean": 43.7,
+        "feasible_rate": 1.0
+      },
+      "StandalonePSO": {
+        "hv_mean": 0.08345901522039315,
+        "cost_mean": 41961.996443220014,
+        "min_span_mean": 43.0,
+        "feasible_rate": 1.0
+      },
+      "TabuSearch": {
+        "hv_mean": 0.07062010210625266,
+        "cost_mean": 42254.89416065374,
+        "min_span_mean": 44.4,
+        "feasible_rate": 1.0
+      }
+    }
+  },
+  "overall": {
+    "BDM_AOS": {
+      "hv_mean": 0.21703921886407698,
+      "hv_std": 0.06870939931705433,
+      "igd_mean": 0.3685095052897325,
+      "cost_mean": 33804.15359238883,
+      "min_span_mean": 19.875,
+      "feasible_rate": 1.0,
+      "pareto_mean": 3.9875,
+      "runtime_mean": 1.5025961025152355,
+      "evals_mean": 658.1125
+    },
+    "FlatNSGA2": {
+      "hv_mean": 0.21719014682608168,
+      "hv_std": 0.07406200641024517,
+      "igd_mean": 0.37860376706314003,
+      "cost_mean": 34276.79358512289,
+      "min_span_mean": 19.525,
+      "feasible_rate": 1.0,
+      "pareto_mean": 4.125,
+      "runtime_mean": 1.5683797487377888,
+      "evals_mean": 819.4
+    },
+    "ILSVNS": {
+      "hv_mean": 0.1250820827584555,
+      "hv_std": 0.0564052580970173,
+      "igd_mean": 1.2917951377938686,
+      "cost_mean": 33783.68210054713,
+      "min_span_mean": 27.7,
+      "feasible_rate": 1.0,
+      "pareto_mean": 1.0,
+      "runtime_mean": 1.5650270462647313,
+      "evals_mean": 986.6125
+    },
+    "StandaloneGA": {
+      "hv_mean": 0.13088707611469932,
+      "hv_std": 0.061695268925877844,
+      "igd_mean": 1.2794089596038567,
+      "cost_mean": 34185.56069770346,
+      "min_span_mean": 27.2875,
+      "feasible_rate": 1.0,
+      "pareto_mean": 1.0,
+      "runtime_mean": 1.5633778587391134,
+      "evals_mean": 959.7375
+    },
+    "StandalonePSO": {
+      "hv_mean": 0.1264030899424617,
+      "hv_std": 0.051082041067945554,
+      "igd_mean": 1.3916465574444126,
+      "cost_mean": 33901.12968225531,
+      "min_span_mean": 27.775,
+      "feasible_rate": 1.0,
+      "pareto_mean": 1.0,
+      "runtime_mean": 1.5633256750035798,
+      "evals_mean": 973.15
+    },
+    "TabuSearch": {
+      "hv_mean": 0.13532868235559398,
+      "hv_std": 0.06264187914650654,
+      "igd_mean": 1.1904947414127436,
+      "cost_mean": 34132.950721104884,
+      "min_span_mean": 27.0875,
+      "feasible_rate": 1.0,
+      "pareto_mean": 1.0,
+      "runtime_mean": 1.5652415887510869,
+      "evals_mean": 972.3625
+    }
+  },
+  "pairwise_vs_bdm": {
+    "FlatNSGA2": {
+      "hv_p": 0.9732168473203144,
+      "hv_a12": 0.49890625,
+      "hv_wins": 40,
+      "hv_ties": 0,
+      "hv_losses": 40,
+      "cost_p": 2.65089439451435e-05,
+      "cost_a12": 0.55109375
+    },
+    "ILSVNS": {
+      "hv_p": 7.849526548031477e-15,
+      "hv_a12": 0.8659375,
+      "hv_wins": 80,
+      "hv_ties": 0,
+      "hv_losses": 0,
+      "cost_p": 0.49581862331026505,
+      "cost_a12": 0.493828125
+    },
+    "StandaloneGA": {
+      "hv_p": 7.849526548031477e-15,
+      "hv_a12": 0.8421875,
+      "hv_wins": 80,
+      "hv_ties": 0,
+      "hv_losses": 0,
+      "cost_p": 0.0065830654046555035,
+      "cost_a12": 0.529140625
+    },
+    "StandalonePSO": {
+      "hv_p": 7.849526548031477e-15,
+      "hv_a12": 0.85921875,
+      "hv_wins": 80,
+      "hv_ties": 0,
+      "hv_losses": 0,
+      "cost_p": 0.46351156085468204,
+      "cost_a12": 0.514765625
+    },
+    "TabuSearch": {
+      "hv_p": 7.849526548031477e-15,
+      "hv_a12": 0.81765625,
+      "hv_wins": 80,
+      "hv_ties": 0,
+      "hv_losses": 0,
+      "cost_p": 0.18397927350148735,
+      "cost_a12": 0.526953125
+    }
+  },
+  "milp_exact": [
+    {
+      "mode": "lifted",
+      "film": "film114.dat",
+      "num_scenes": 19,
+      "num_actors": 8,
+      "status": "optimal",
+      "best_cost": 54173.86974922748,
+      "linear_cost": 22615.029749227488,
+      "transfer_cost": 31558.839999999993,
+      "best_makespan": 26.0,
+      "feasible": true,
+      "runtime": 2.9199034001212567
+    },
+    {
+      "mode": "lifted",
+      "film": "film105.dat",
+      "num_scenes": 18,
+      "num_actors": 8,
+      "status": "optimal",
+      "best_cost": 47290.33977018574,
+      "linear_cost": 22087.02977018574,
+      "transfer_cost": 25203.309999999998,
+      "best_makespan": 25.0,
+      "feasible": true,
+      "runtime": 8.150539400056005
+    },
+    {
+      "mode": "lifted",
+      "film": "film116.dat",
+      "num_scenes": 19,
+      "num_actors": 8,
+      "status": "optimal",
+      "best_cost": 45628.787149254036,
+      "linear_cost": 14846.14714925403,
+      "transfer_cost": 30782.640000000007,
+      "best_makespan": 23.0,
+      "feasible": true,
+      "runtime": 15.647520900005475
+    },
+    {
+      "mode": "lifted",
+      "film": "film103",
+      "num_scenes": 19,
+      "num_actors": 8,
+      "status": "optimal",
+      "best_cost": 50381.49603156752,
+      "linear_cost": 20411.13603156752,
+      "transfer_cost": 29970.36,
+      "best_makespan": 21.0,
+      "feasible": true,
+      "runtime": 27.705513399792835
+    },
+    {
+      "mode": "lifted",
+      "film": "mobstory",
+      "num_scenes": 28,
+      "num_actors": 8,
+      "status": "feasible",
+      "best_cost": 73319.50330385404,
+      "linear_cost": 24518.88330385404,
+      "transfer_cost": 48800.62,
+      "best_makespan": 42.0,
+      "feasible": true,
+      "runtime": 30.052914900006726
+    },
+    {
+      "mode": "lifted",
+      "film": "film119.dat",
+      "num_scenes": 18,
+      "num_actors": 8,
+      "status": "optimal",
+      "best_cost": 65243.07977194973,
+      "linear_cost": 21242.399771949727,
+      "transfer_cost": 44000.68,
+      "best_makespan": 26.0,
+      "feasible": true,
+      "runtime": 10.130971899954602
+    },
+    {
+      "mode": "lifted",
+      "film": "film117.dat",
+      "num_scenes": 19,
+      "num_actors": 8,
+      "status": "feasible",
+      "best_cost": 61710.86108924645,
+      "linear_cost": 19678.921089246447,
+      "transfer_cost": 42031.94,
+      "best_makespan": 30.0,
+      "feasible": true,
+      "runtime": 30.014329799916595
+    },
+    {
+      "mode": "lifted",
+      "film": "film118.dat",
+      "num_scenes": 19,
+      "num_actors": 8,
+      "status": "feasible",
+      "best_cost": 56690.89054250233,
+      "linear_cost": 22400.03054250234,
+      "transfer_cost": 34290.85999999999,
+      "best_makespan": 27.0,
+      "feasible": true,
+      "runtime": 30.03485730011016
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+\section{Limitations}
+\label{sec:limitations}
+
+\paragraph{Public Talent Scheduling Benchmarks vs.\ Proprietary Commercial Studio Logs.}
+Section~\ref{sec:real_world} validates BDM-AOS on eight authentic published real-world scene--actor matrices (\texttt{MobStory}~\citep{cheng1993} and \texttt{film103--119}~\citep{garcia2011}, 18--28 scenes) in \emph{both} 100\% unlifted pure form (zero synthetic constraints) and full 19-constraint lifted form.
+Nevertheless, public datasets stop at 28 scenes and omit proprietary location-permit and overtime records; evaluating directly on commercial 70--150 scene studio logs (e.g.,~\citet{tekin2023}) remains a valuable industrial validation step.
+
+\paragraph{Small-Scale Overhead, Tight-Budget S150 Tail, and Stage-1 Uncoarsening at Large $K$.}
+Reserving 15\% of the wall-clock budget for Stage~3 MILP slightly limits evolutionary iterations on trivial 10-scene instances (S10, 0.6\,s budget), where Flat-NSGA-II already solves the landscape without MILP assistance.
+At the opposite extreme (S150, $K{=}43.0$ Louvain blocks), under a tight 7.5\,s cap BDM-AOS reaches 76.7\% feasibility (vs.\ 16.7--40.0\% for all baselines) and rises to 93.3\% at 15.0\,s, while our ablation shows that spending a fixed $\tau_{\text{unc}}{=}18\%$ in coarse block space slightly delays scene-level search relative to \texttt{No\_SIG}; making $\tau_{\text{unc}}$ and $\rho_{\text{MILP}}$ scale-adaptive to $n$ and $K$ is a straightforward extension.
+
+\paragraph{Linear MILP Surrogate for Sequence-Dependent Transfers.}
+Exact HiGHS FullMILP proves global optimality on the linear objective (wages, holding fees, deadlines, criticality) up to S15 within 25\,s, and Stage~3 Fix-and-Optimize LNS uses a linearized both-sided transfer-affinity surrogate anchored to fixed neighbor days to keep sub-MILP solves sub-second.
+Full MILP linearization of inter-day and intra-day transfer arcs introduces $O(|\mathcal{L}|^2 T)$ quadratic variables that render even S15 intractable; exact branch-and-cut separation of lazy transfer cuts is left for future work.
+
+\paragraph{Deterministic Schedule Assumption.}
+Our formulation assumes deterministic scene durations and actor/location availability calendars. Real film shoots face weather disruptions, actor illness, and equipment breakdowns requiring stochastic recourse or rolling-horizon rescheduling.

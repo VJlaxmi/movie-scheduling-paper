@@ -1,0 +1,17 @@
+\section*{Reproducibility Statement}
+\label{sec:reproducibility}
+
+All source code, deterministic multi-instance generators, real-world film loaders, equal-wall-clock benchmark runners, raw CSV/JSON artifacts, and figure-generation scripts are publicly available at \url{https://github.com/VJlaxmi/movie-scheduling-paper}.
+
+\paragraph{Code and Artifacts.}
+The repository provides:
+\begin{itemize}
+    \item The complete {\ttfamily bdm\_aos/} package: canonical 19-constraint evaluator ({\ttfamily evaluator.py}), T-SIG Louvain decomposition ({\ttfamily scene\_graph.py}), 3-stage multilevel matheuristic with Deb's constrained dominance archiving and exact neighbor-day transfer-delta VNS ({\ttfamily matheuristic.py}), exact HiGHS MILP engine with two-phase Isolation-Guided Displacement Repair and Fix-and-Optimize LNS ({\ttfamily milp\_highs.py}), compact 27-state Q-learning AOS ({\ttfamily q\_learning\_aos.py}), and domain operators LAX/ACM ({\ttfamily operators.py});
+    \item Six competing baselines ({\ttfamily baselines.py}): Flat-NSGA-II, ILS-VNS, Tabu Search, Standalone GA, Standalone PSO, and Exact HiGHS FullMILP, all evaluated through the exact same canonical C1--C19 evaluator;
+    \item Verified-feasible deterministic generator ({\ttfamily data\_generator.py}, master {\ttfamily seed=42}, 5 variants/scale across S10--S150) and dual-mode authentic 8-film real-world benchmark runner ({\ttfamily real\_world\_benchmark.py}, \texttt{MobStory} + \texttt{film103--119}, both 100\% unlifted pure mode and full 19-constraint lifted mode);
+    \item Complete 3{,}336-run benchmark runners ({\ttfamily run\_option\_c\_benchmark.py}, {\ttfamily real\_world\_benchmark.py}, {\ttfamily run\_extended\_budget.py}, and {\ttfamily run\_sensitivity.py}) writing raw artifacts to {\ttfamily experiments/results\_v2/};
+    \item Publication figure script ({\ttfamily py -m bdm\_aos.generate\_figures\_v2}) reproducing Figures~\ref{fig:pareto}--\ref{fig:realworld_sens} directly from raw artifacts.
+\end{itemize}
+
+\paragraph{Statistical Protocol and Hardware Environment.}
+Every metaheuristic is evaluated across 7 synthetic scales $\times$ 5 variants $\times$ 6 seeds ($N{=}30$ paired runs/scale, 210 paired runs/algorithm, budgets 0.6--7.5\,s), a $2{\times}$ extended-budget check on S100 (10.0\,s) and S150 (15.0\,s) (30 paired runs/algorithm), and 8 published real-world films $\times$ 10 seeds in \emph{both} 100\% unlifted pure mode and lifted C1--C19 mode (80 paired runs/algorithm each). Exact HiGHS FullMILP runs under a 25\,s cap on S10--S50 (20 runs) and a 30\,s cap on all 8 real-world films in both modes (16 runs). All experiments ran on a single workstation equipped with an Intel Core i9-13900K (24 physical cores / 32 threads, 3.0\,GHz base) and 64\,GB RAM using 8 single-threaded workers ({\ttfamily OMP\_NUM\_THREADS=1}, {\ttfamily OPENBLAS\_NUM\_THREADS=1}, {\ttfamily MKL\_NUM\_THREADS=1}). Statistical validation uses pooled-reference HV and IGD with Friedman omnibus tests, Holm-Bonferroni corrected paired Wilcoxon signed-rank tests, and Vargha--Delaney $\hat{A}_{12}$ effect sizes~\citep{demsar2006, holm1979, vargha2000}. Software versions and extended-budget results appear in Appendices~\ref{app:extended_budget}--\ref{app:runtime}.

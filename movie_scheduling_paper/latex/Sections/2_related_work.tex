@@ -1,0 +1,102 @@
+\section{Related Work}
+\label{sec:related}
+
+We survey five bodies of literature that inform the design of BDM-AOS:
+(i)~exact methods for the MSSP,
+(ii)~metaheuristic approaches to scene scheduling,
+(iii)~multi-objective evolutionary optimization,
+(iv)~decomposition-based optimization and community detection, and
+(v)~adaptive operator selection and reinforcement learning.
+
+\subsection{Exact Methods for the MSSP}
+
+Film-production scheduling traces back to the classical talent scheduling problem (TSP), which minimizes actor holding costs over a linear sequence of scenes~\citep{cheng1993}.
+\citet{bomsdorf2008} generalized this setting into a rich movie shoot scheduling model incorporating locations, resource calendars, and a decision-support framework.
+Exact branch-and-bound methods have pushed the classical TSP to larger instances through preprocessing and dominance rules~\citep{qin2015}, and recent work derives tighter lower bounds for minimizing dual unnecessary production costs in film and television scheduling~\citep{lin2024} as well as MILP and dynamic-programming formulations incorporating daily working capacities and scene changeover times~\citep{yang2025}.
+For multi-constraint MSSP formulations, \citet{liu2019} introduced an integer linear program with 24 constraints covering actor availability, location compatibility, and scene--day assignments, solving instances up to 15 scenes optimally before CPLEX exceeded 7{,}200-second time limits.
+\citet{tekin2023} developed a 31-constraint MILP formulation adding precedence relations, time windows, and actor blocking periods, showing across 160 benchmark instances that exact solving becomes impractical beyond 25 scenes.
+This NP-hard complexity profile~\citep{garey1979} motivates metaheuristic and matheuristic approaches.
+
+Notably, existing MILP formulations for the MSSP employ \emph{flat} location models---locations are treated as independent entities without geographic structure.
+Real film productions operate across a multi-tier hierarchy (production cities, towns/districts, and specific venues), with transfer costs and crew logistics that vary by tier.
+Our prior work~\citep{vjlaxmi2024} introduced a 13-family formulation with the three-tier location hierarchy and bi-objective treatment.
+The present paper extends it to a \textbf{19-family formulation} by adding equipment sharing, actor booking contracts with holding fees, mandatory co-scheduling groups, minimum scene separation, location concurrency limits, and lead-actor rest periods---constraints present in real production contracts~\citep{bomsdorf2008} but absent from prior computational models.
+
+\subsection{Metaheuristic Approaches}
+
+Metaheuristics provide scalable alternatives for talent and scene scheduling.
+For classical and location-extended talent scheduling, generalized variable neighborhood search~\citep{ranjbar2018} and iterated local search with location switching costs~\citep{hoa2022} have achieved strong single-objective performance.
+For the multi-constraint MSSP, \citet{liu2019} proposed Tabu Search (TSBM) and Particle Swarm Optimization (PSOBM) metaheuristics, achieving 0.18\% and 7.92\% average optimality gaps on 10--40 scene instances.
+\citet{long2020} extended this line with Ant Colony Optimization (ACOBM), showing ACO outperformed TSBM and PSOBM on larger instances, paralleling broader swarm intelligence literature~\citep{kennedy1995, clerc2002, dorigo2006}.
+\citet{singh2021} explored ant-based hyper-heuristics for the MSSP, while \citet{tekin2023} developed a discrete PSO with binary position representation and feasibility-based repair that achieved under 1\% deviation on 106 of 160 instances and outperformed timed-out CPLEX on a 70-scene, 43-actor film script.
+Most recently, \citet{wu2026film} proposed a Deep Q-Network-based heuristic for bi-objective film actor scheduling with overlapping effects, signaling growing interest in learning-assisted, multi-objective film scheduling.
+
+Despite these advances, existing MSSP metaheuristics operate on flat scene permutations without exploiting the structural coupling between scenes that share cast or venues.
+Genetic algorithm operators for permutation problems are well-studied~\citep{oliver1987, syswerda1991, whitley1994}, yet no MSSP-specific block crossover or actor-continuity mutation operators have been proposed prior to this work.
+
+\subsection{Multi-Objective Evolutionary Optimization}
+
+Multi-objective evolutionary algorithms (MOEAs) have been widely applied to combinatorial scheduling~\citep{deb2001, coello2007}.
+\citet{deb2002} introduced NSGA-II, which remains a standard baseline for bi-objective optimization;
+\citet{deb2014} extended it to many-objective problems via reference-point-based sorting (NSGA-III).
+Recent scheduling studies increasingly hybridize NSGA-II with local search and reinforcement learning to handle complex operational constraints~\citep{li2023, wu2026eswa}, while \citet{wu2026film} illustrates the shift toward bi-objective formulations in film production.
+
+Performance assessment of MOEAs relies on quality indicators such as the hypervolume indicator~\citep{zitzler2003, ishibuchi2017} and inverted generational distance~\citep{zitzler2000, audet2021}.
+These metrics enable rigorous comparison of Pareto fronts across algorithms.
+We adopt both indicators in our experimental evaluation (Section~\ref{sec:experiments}).
+
+\subsection{Decomposition and Community Detection}
+
+Decomposition approaches partition large optimization problems into coordinated sub-problems.
+\citet{zhang2007} introduced MOEA/D, a decomposition-based MOEA that has become a leading paradigm.
+Graph-based decomposition exploits problem structure through community detection algorithms~\citep{fortunato2010, girvan2002}, with the Louvain method~\citep{blondel2008} being particularly effective for modularity maximization.
+
+Matheuristics---hybrids of mathematical programming and metaheuristics---have shown strong performance on large-scale combinatorial optimization~\citep{maniezzo2010, jourdan2009}, where structure-aware partitioning consistently outperforms unstructured search.
+Resource-constrained project scheduling~\citep{hartmann2010, kolisch2006, pinedo2016} provides the closest methodological parallel, though film scheduling introduces unique constraints (actor availability, location dependencies, holding fees, geographic town continuity) not present in standard RCPSP formulations.
+To our knowledge, no graph-decomposition-based bi-level framework has been applied to the MSSP.
+
+\subsection{Adaptive Operator Selection and Reinforcement Learning}
+
+Adaptive operator selection (AOS) uses online learning to choose effective operators during search~\citep{karafotias2015}.
+\citet{maturana2010} proposed autonomous operator management for EAs, showing that adaptive selection consistently outperforms fixed operator strategies.
+Biased random-key GAs~\citep{goncalves2011} demonstrate how problem-specific encodings improve search performance.
+
+Q-learning-based AOS~\citep{watkins1992, sutton1998} adapts operator probabilities based on search state features---population diversity, improvement rate, and convergence stage---building on bandit- and credit-assignment AOS foundations~\citep{li2014, fialho2008}.
+Recent work confirms the effectiveness of reinforcement-learning-driven operator selection in constrained and multi-objective scheduling: \citet{li2023} integrated Q-learning and GVNS into NSGA-II for energy-efficient hybrid flow-shop scheduling, \citet{ming2024} introduced deep RL-assisted operator selection for constrained multi-objective optimization, and \citet{wu2026eswa} combined Q-learning and VNS with NSGA-II for multi-objective additive manufacturing scheduling.
+Statistical testing protocols for comparing stochastic algorithms~\citep{garcia2009, demsar2006} require non-parametric methods such as Friedman tests with Holm's post-hoc correction~\citep{holm1979}.
+
+\subsection{Positioning of This Work}
+
+Table~\ref{tab:positioning} summarizes the landscape.
+BDM-AOS is the first MSSP framework combining (i)~an explicit 19-constraint bi-objective MILP formulation over a three-tier location hierarchy (equipment sharing, actor booking contracts, mandatory scene coordination, and lead-actor welfare), (ii)~multilevel graph coarsening (SIG + Louvain) followed by scene-level uncoarsening, (iii)~direct schedule-level Variable Neighborhood Search with exact neighbor-day transfer deltas, (iv)~exact HiGHS sub-MILP Large Neighborhood Search with Isolation-Guided Displacement Repair, and (v)~equal-wall-clock empirical validation across seven synthetic scales up to 150 scenes and eight published real-film cast matrices~\citep{cheng1993, garcia2011}.
+
+\begin{table}[t]
+\centering
+\caption{Positioning of BDM-AOS relative to representative MSSP and film-scheduling studies.}
+\label{tab:positioning}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Feature} & \textbf{Liu} & \textbf{Long} & \textbf{Tekin} & \textbf{Yang} & \textbf{Wu} & \textbf{BDM-AOS} \\
+ & \textbf{(2019)} & \textbf{(2020)} & \textbf{(2023)} & \textbf{(2025)} & \textbf{(2026)} & \textbf{(Ours)} \\
+\midrule
+Constraint scope            & 24 flat    & ---          & 31 flat     & cap.+chg.  & overlap     & \textbf{19 families} \\
+Location hierarchy          & flat       & flat         & flat        & flat       & ---         & \textbf{3-tier (C/T/L)} \\
+Town logistics (C10--C12)   & ---        & ---          & ---         & changeover & ---         & \textbf{\checkmark} \\
+Actor labor + rest          & ---        & ---          & blocking    & daily cap. & ---         & \textbf{C13, C19} \\
+Equipment sharing (C14)     & ---        & ---          & ---         & ---        & ---         & \textbf{\checkmark} \\
+Booking / holding fee (C15) & ---        & ---          & ---         & \checkmark & \checkmark  & \textbf{\checkmark} \\
+Scene coord. (C16--C17)     & ---        & ---          & ---         & ---        & ---         & \textbf{\checkmark} \\
+Loc.\ concurrency (C18)     & ---        & ---          & ---         & ---        & ---         & \textbf{\checkmark} \\
+Search paradigm             & TS, PSO    & TS, PSO, ACO & MILP, PSO   & Exact/DP   & DQN         & \textbf{Multilevel Matheuristic} \\
+Exact MILP sub-solver       & ---        & ---          & Full MILP   & Exact/DP   & ---         & \textbf{HiGHS Repair + LNS} \\
+Graph decomposition         & ---        & ---          & ---         & ---        & ---         & \textbf{SIG+Louvain} \\
+Multi-objective             & ---        & ---          & ---         & ---        & \checkmark  & \textbf{NSGA-II + VNS} \\
+Adaptive operator select.   & ---        & ---          & ---         & ---        & RL policy   & \textbf{Q-learning (LAX, ACM)} \\
+Published real-film suite   & ---        & ---          & ---         & ---        & ---         & \textbf{8 films (MobStory+)} \\
+Max scenes tested           & 40         & 40           & 70          & 60+        & ---         & \textbf{150} \\
+Statistical rigor           & ---        & ---          & ---         & ---        & ---         & \textbf{Friedman, Holm, $\hat{A}_{12}$} \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,9 @@
+mode,film,num_scenes,num_actors,status,best_cost,linear_cost,transfer_cost,best_makespan,feasible,runtime
+pure,film103,19,8,feasible,7497.0,7497.0,0.0,15.0,True,30.015625400003046
+pure,film105.dat,18,8,feasible,6518.0,6518.0,0.0,6.0,True,30.01427420019172
+pure,film114.dat,19,8,feasible,6524.0,6524.0,0.0,11.0,True,30.022814099909738
+pure,film116.dat,19,8,feasible,4061.0,4061.0,0.0,6.0,True,30.012116600060835
+pure,film117.dat,19,8,feasible,6297.0,6297.0,0.0,19.0,True,30.011382000055164
+pure,film118.dat,19,8,feasible,6100.0,6100.0,0.0,18.0,True,30.01460550003685
+pure,film119.dat,18,8,feasible,6096.0,6096.0,0.0,14.0,True,30.013203100068495
+pure,mobstory,28,8,feasible,6374.0,6374.0,0.0,18.0,True,30.031897300155833

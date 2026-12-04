@@ -1,0 +1,10 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented \textbf{BDM-AOS}, a three-stage multilevel matheuristic for the bi-objective 19-constraint hierarchical Movie Scene Scheduling Problem.
+By combining T-SIG Louvain warm-starting with multilevel uncoarsening, a $\lambda$-weighted Cost-Aware Decoder with Deb's constrained dominance archiving, compact 27-state Q-learning AOS (with LAX and ACM), exact neighbor-day transfer-delta Direct Schedule-Level Memetic VNS, and Stage~3 exact HiGHS Isolation-Guided Displacement Repair + Fix-and-Optimize LNS, BDM-AOS achieves \textbf{100.0\% hard-constraint feasibility through S100 (180/180 runs)} and \textbf{76.7\%--93.3\% on S150} (vs.\ 16.7--46.7\% for baselines) across our \textbf{3{,}336-run} equal-wall-clock benchmark.
+BDM-AOS ranks \#1 in Hypervolume ($\chi^2{=}669.70, p{=}1.74\times 10^{-142}$), \#1 in IGD ($p_{\text{Holm}}{=}1.10\times 10^{-3}$), and \#1 in Best Cost ($p_{\text{Holm}}\le 4.45\times 10^{-12}$ vs.\ all four single-objective specialists) while using 17--32\% fewer objective evaluations than Flat-NSGA-II, retains every rank under $2{\times}$ extended wall-clock budgets, stays within 0.8--3.1\% of exact FullMILP linear optimality while cutting full nonlinear cost by 10.9--33.9\%, and decisively beats all five baselines in \textbf{100\% pure unlifted real-world mode} ($p\le 1.46\times 10^{-6}$; within +0.5\% of 30\,s exact FullMILP and $-$23.1\% vs.\ Flat-NSGA-II on \texttt{MobStory}).
+
+\paragraph{Future work.}
+Key directions include proprietary studio script logs~\citep{tekin2023}, scale-adaptive $\tau_{\text{unc}}$ for large $K$, lazy inter-day transfer cuts in Stage~3 sub-MILPs, stochastic weather/illness recourse, and neural/graph-contextual AOS.
+Code and artifacts: \url{https://github.com/VJlaxmi/movie-scheduling-paper}.
